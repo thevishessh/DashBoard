@@ -81,3 +81,52 @@ ALTER TABLE requests ADD COLUMN IF NOT EXISTS batch           text NOT NULL DEFA
 ALTER TABLE requests ADD COLUMN IF NOT EXISTS ip_hash         text NOT NULL DEFAULT '';
 CREATE INDEX IF NOT EXISTS requests_ip_idx ON requests (ip_hash, created_at DESC);
 CREATE INDEX IF NOT EXISTS requests_phone_idx ON requests (contact_phone, created_at DESC);
+
+-- Document verification queue: one token per student per day (India time), called one at a time.
+-- status: waiting -> serving -> verified | absent. Token numbers restart at 1 each day.
+CREATE TABLE IF NOT EXISTS queue_tokens (
+  id         bigserial PRIMARY KEY,
+  day        date NOT NULL,
+  token      int  NOT NULL,
+  uid        text NOT NULL,
+  phone      text NOT NULL,
+  docs       text[] NOT NULL DEFAULT '{}',
+  status     text NOT NULL DEFAULT 'waiting',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  called_at  timestamptz,
+  done_at    timestamptz,
+  done_by    text NOT NULL DEFAULT '',
+  UNIQUE (day, token)
+);
+-- At most one active token per student, and at most one student at the desk, per day.
+CREATE UNIQUE INDEX IF NOT EXISTS queue_tokens_active_uid ON queue_tokens (day, uid) WHERE status IN ('waiting', 'serving');
+CREATE UNIQUE INDEX IF NOT EXISTS queue_tokens_one_serving ON queue_tokens (day) WHERE status = 'serving';
+
+-- Online document upload: one current file per student per document, reviewed by staff, pre-checked by AI.
+-- status: submitted -> approved | rejected. ai_status: pending | done | failed | off. ai holds what the AI read.
+CREATE TABLE IF NOT EXISTS doc_uploads (
+  id           bigserial PRIMARY KEY,
+  uid          text NOT NULL,
+  doc          text NOT NULL,
+  blob_path    text NOT NULL,
+  content_type text NOT NULL,
+  size         int  NOT NULL,
+  attempts     int  NOT NULL DEFAULT 1,
+  status       text NOT NULL DEFAULT 'submitted',
+  reason       text NOT NULL DEFAULT '',
+  ai_status    text NOT NULL DEFAULT 'pending',
+  ai           jsonb,
+  ai_flag      boolean NOT NULL DEFAULT false,
+  uploaded_at  timestamptz NOT NULL DEFAULT now(),
+  reviewed_at  timestamptz,
+  reviewed_by  text NOT NULL DEFAULT '',
+  UNIQUE (uid, doc)
+);
+CREATE INDEX IF NOT EXISTS doc_uploads_status_idx ON doc_uploads (status, uploaded_at);
+
+-- The mobile number a student first uploaded with; later uploads for that UID must use the same number.
+CREATE TABLE IF NOT EXISTS upload_contacts (
+  uid        text PRIMARY KEY,
+  phone      text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);

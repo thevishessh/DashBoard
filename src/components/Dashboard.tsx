@@ -21,6 +21,8 @@ import ComplaintsInbox from "./requests/ComplaintsInbox";
 import DailyProgress from "./DailyProgress";
 import DataQualityNote from "./DataQualityNote";
 import PendingDocuments from "./PendingDocuments";
+import QueueDesk from "./queue/QueueDesk";
+import UploadsReview from "./uploads/UploadsReview";
 import FilterBar from "./FilterBar";
 import OverviewHome from "./OverviewHome";
 import LiveUpdates from "./LiveUpdates";
@@ -33,6 +35,8 @@ import VerificationRegister from "./VerificationRegister";
 const TITLES: Record<ModuleId, string> = {
   overview: "Overview",
   verification: "Document verification",
+  uploads: "Online verification",
+  queue: "Verification queue",
   complaints: "Complaints and requests",
   "id-cards": "ID cards",
 };
@@ -115,6 +119,53 @@ export default function Dashboard({
               </header>
               <div className="mt-8">
                 <OverviewHome students={rows} onOpen={open} />
+              </div>
+            </>
+          )}
+
+          {view === "uploads" && (
+            <>
+              <header className="flex flex-wrap items-end gap-x-6 gap-y-3">
+                <div className="min-w-0">
+                  <h1>Online verification</h1>
+                  <p className="mt-1 text-sm text-muted">Documents students uploaded, pre-checked by AI. Approve or send back with a reason.</p>
+                </div>
+                <div className="ml-auto flex flex-wrap gap-2">
+                  <a href="/upload" target="_blank" rel="noopener" className="btn btn--quiet border border-rule">
+                    Open student upload page
+                  </a>
+                  <a href="/qr?for=upload" className="btn btn--primary">
+                    QR poster
+                  </a>
+                </div>
+              </header>
+              <div className="mt-8">
+                <UploadsReview />
+              </div>
+            </>
+          )}
+
+          {view === "queue" && (
+            <>
+              <header className="flex flex-wrap items-end gap-x-6 gap-y-3">
+                <div className="min-w-0">
+                  <h1>Verification queue</h1>
+                  <p className="mt-1 text-sm text-muted">Students take a token from the QR form; the standee shows who goes in next</p>
+                </div>
+                <div className="ml-auto flex flex-wrap gap-2">
+                  <a href="/queue" target="_blank" rel="noopener" className="btn btn--quiet border border-rule">
+                    Open student form
+                  </a>
+                  <a href="/standee" target="_blank" rel="noopener" className="btn btn--quiet border border-rule">
+                    Open standee screen
+                  </a>
+                  <a href="/qr?for=queue" className="btn btn--primary">
+                    QR poster
+                  </a>
+                </div>
+              </header>
+              <div className="mt-8">
+                <QueueDesk />
               </div>
             </>
           )}

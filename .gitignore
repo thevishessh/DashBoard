@@ -23,3 +23,6 @@ DASHBOARD-PASSWORD.txt
 # Apps Script with the sync token: keep private
 apps-script-sync.gs
 apps-script-live.gs
+
+# Uploaded documents when running without Vercel Blob (local testing only)
+.uploads

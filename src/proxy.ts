@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, sessionSecret, verifySession } from "@/lib/auth/session";
 
-// Student pages are always open: the QR form, its status check and its API.
-const STUDENT_PATHS = [/^\/request(\/|$)/, /^\/api\/requests$/];
+// Student pages are always open: the QR form, its status check and its API; the verification token form and the standee.
+const STUDENT_PATHS = [/^\/request(\/|$)/, /^\/api\/requests$/, /^\/queue$/, /^\/standee$/, /^\/api\/queue$/, /^\/upload$/, /^\/api\/upload$/];
 // The Apps Script sync carries its own token (SYNC_TOKEN), checked by the route itself.
 const TOKEN_PATHS = [/^\/api\/sync(\/rows)?$/];
 
