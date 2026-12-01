@@ -102,6 +102,7 @@ CREATE TABLE IF NOT EXISTS queue_tokens (
 CREATE UNIQUE INDEX IF NOT EXISTS queue_tokens_active_uid ON queue_tokens (day, uid) WHERE status IN ('waiting', 'serving');
 CREATE UNIQUE INDEX IF NOT EXISTS queue_tokens_one_serving ON queue_tokens (day) WHERE status = 'serving';
 
+-- No longer used (replaced by the Google Form, apps-script/form-verification); kept so old rows are not lost.
 -- Online document upload: one current file per student per document, reviewed by staff, pre-checked by AI.
 -- status: submitted -> approved | rejected. ai_status: pending | done | failed | off. ai holds what the AI read.
 CREATE TABLE IF NOT EXISTS doc_uploads (

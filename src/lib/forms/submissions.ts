@@ -1,0 +1,64 @@
+// Shapes returned by the Apps Script Web App, and the list filters. Safe for the browser.
+
+export const OVERALL_STATUSES = ["Pending", "In Progress", "Verified", "Rejected"] as const;
+export type OverallStatus = (typeof OVERALL_STATUSES)[number];
+export type DocStatus = "Pending" | "Verified" | "Rejected" | "Missing" | "Not applicable";
+
+export interface SubmissionSummary {
+  uid: string;
+  name: string;
+  course: string;
+  category: string;
+  level: string;
+  submittedAt: string;
+  status: OverallStatus;
+  verified: number;
+  applicable: number;
+  submissions: number;
+}
+
+export interface SubmissionDoc {
+  name: string;
+  files: { id: string; name: string; url: string }[];
+  status: DocStatus;
+  remarks: string;
+  verifiedBy: string;
+  verifiedOn: string;
+}
+
+export interface SubmissionDetail {
+  uid: string;
+  details: Record<"uid" | "name" | "father" | "mother" | "dob" | "gender" | "mobile" | "course" | "branch" | "year" | "apaar" | "category" | "level", string>;
+  submittedAt: string;
+  folder: string;
+  status: OverallStatus;
+  documents: SubmissionDoc[];
+  older: { submittedAt: string; documents: SubmissionDoc[] }[];
+}
+
+export interface SubmissionFilters {
+  status?: OverallStatus | "";
+  course?: string;
+  level?: string;
+  search?: string;
+}
+
+/** "UG" or "PG" from the program-level answer, else the answer as given. */
+export const levelOf = (s: string) => (/^\s*(pg|post)/i.test(s) ? "PG" : /^\s*(ug|under)/i.test(s) ? "UG" : s.trim());
+
+export function filterSubmissions(rows: SubmissionSummary[], f: SubmissionFilters): SubmissionSummary[] {
+  const q = (f.search ?? "").trim().toLowerCase();
+  return rows.filter(
+    (r) =>
+      (!f.status || r.status === f.status) &&
+      (!f.course || r.course === f.course) &&
+      (!f.level || levelOf(r.level) === f.level) &&
+      (!q || r.uid.toLowerCase().includes(q) || r.name.toLowerCase().includes(q)),
+  );
+}
+
+export function countByOverall(rows: SubmissionSummary[]): Record<OverallStatus, number> {
+  const out = { Pending: 0, "In Progress": 0, Verified: 0, Rejected: 0 };
+  for (const r of rows) out[r.status] = (out[r.status] ?? 0) + 1;
+  return out;
+}
