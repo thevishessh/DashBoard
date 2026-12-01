@@ -1,13 +1,6 @@
-import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 
-/** The sender's network, hashed with a server secret: enough to rate-limit, without storing the IP address. */
-function networkHash(req: Request): string {
-  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || req.headers.get("x-real-ip") || "";
-  if (!ip) return "";
-  const salt = process.env.AUTH_SECRET || process.env.SYNC_TOKEN || "registrar";
-  return createHash("sha256").update(`${salt}:${ip}`).digest("base64url").slice(0, 32);
-}
+import { networkHash } from "@/lib/network";
 import { createRequest } from "@/lib/requests/repo";
 import { validateNewRequest } from "@/lib/requests/validate";
 
@@ -32,7 +25,7 @@ export async function POST(req: Request) {
   if (!v.ok) return NextResponse.json({ errors: v.errors }, { status: 422 });
 
   try {
-    const r = await createRequest(v.value, networkHash(req));
+    const r = await createRequest(v.value, networkHash(req.headers));
     if (!r.ok) {
       const message =
         r.reason === "too_many_network"

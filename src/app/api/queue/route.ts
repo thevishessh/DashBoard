@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { networkHash } from "@/lib/network";
 import { publicState, takeToken } from "@/lib/queue/repo";
 import { validateQueueEntry } from "@/lib/queue/validate";
 
@@ -30,12 +31,16 @@ export async function POST(req: Request) {
   const v = validateQueueEntry(body);
   if (!v.ok) return NextResponse.json({ errors: v.errors }, { status: 422 });
   try {
-    const r = await takeToken(v.value);
-    if (!r.ok)
-      return NextResponse.json(
-        { errors: { uid: "This UID is not in the document verification list. Visit the Registrar Office help desk." } },
-        { status: 422 },
-      );
+    const r = await takeToken(v.value, networkHash(req.headers));
+    if (!r.ok) {
+      if (r.reason === "too_many_network")
+        return NextResponse.json({ error: "Too many tokens taken from this network right now. Try again in a few minutes." }, { status: 429 });
+      const uid =
+        r.reason === "held_by_other_phone"
+          ? "This UID already has a token today from another mobile number. Use that number, or visit the Registrar Office help desk."
+          : "This UID is not in the document verification list. Visit the Registrar Office help desk.";
+      return NextResponse.json({ errors: { uid } }, { status: 422 });
+    }
     return NextResponse.json({ token: r.token, day: r.day, existing: r.existing }, { status: r.existing ? 200 : 201 });
   } catch (e) {
     console.error("takeToken failed", e);
