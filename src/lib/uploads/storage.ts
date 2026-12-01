@@ -4,12 +4,15 @@ import path from "node:path";
 import { del, get, put } from "@vercel/blob";
 
 // Files live in a PRIVATE Vercel Blob store: no public link exists, staff read them through our API.
-// shortcut: without BLOB_READ_WRITE_TOKEN, files go to ./.uploads on this computer (local testing only); never on Vercel.
-const useBlob = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+// A store connected to the project gives either BLOB_STORE_ID (OIDC, the default for new private stores) or
+// BLOB_READ_WRITE_TOKEN (older stores); @vercel/blob picks up whichever is there.
+// shortcut: with neither, files go to ./.uploads on this computer (local testing only); never on Vercel.
+export const blobConfigured = () => Boolean(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
+const useBlob = blobConfigured;
 const LOCAL = path.join(process.cwd(), ".uploads");
 
 function assertStorage() {
-  if (!useBlob() && process.env.VERCEL) throw new Error("BLOB_READ_WRITE_TOKEN is not set: connect a Blob store to the project.");
+  if (!useBlob() && process.env.VERCEL) throw new Error("No Blob store connected (BLOB_STORE_ID / BLOB_READ_WRITE_TOKEN not set): connect a Blob store to the project.");
 }
 
 export async function saveFile(pathname: string, bytes: Uint8Array, contentType: string): Promise<string> {

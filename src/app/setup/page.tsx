@@ -21,11 +21,12 @@ async function checks(): Promise<Check[]> {
     out.push({ name: "Database", ok: false, detail: msg(e), fix: "Check DATABASE_URL in Vercel environment variables" });
   }
 
-  const token = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+  const via = process.env.BLOB_STORE_ID ? "BLOB_STORE_ID (OIDC)" : process.env.BLOB_READ_WRITE_TOKEN ? "BLOB_READ_WRITE_TOKEN" : "";
+  const token = Boolean(via);
   out.push({
-    name: "Blob token (BLOB_READ_WRITE_TOKEN)",
+    name: "Blob store connection",
     ok: token,
-    detail: token ? "present" : "not set in this deployment",
+    detail: token ? `connected via ${via}` : "neither BLOB_STORE_ID nor BLOB_READ_WRITE_TOKEN is set in this deployment",
     fix: "Storage → Blob store → Connect Project (Production), then Redeploy",
   });
   if (token) {
