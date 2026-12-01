@@ -10,6 +10,7 @@ export const metadata: Metadata = { title: "QR poster | Registrar Office" };
 
 /** The public address of a student form: an explicit setting, the production domain, or this host. */
 async function formUrl(path: string): Promise<string> {
+  if (/^https:/.test(path)) return path;
   if (process.env.PUBLIC_SITE_URL) return `${process.env.PUBLIC_SITE_URL.replace(/\/$/, "")}${path}`;
   if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}${path}`;
   const h = await headers();
@@ -34,12 +35,12 @@ const POSTERS = {
     lead: "Scan with your phone camera, enter your UID and tick the documents you have. Wait until your token shows on the screen.",
     foot: "Keep your originals and one photocopy of each document ready.",
   },
-  upload: {
-    path: "/upload",
-    back: ["/?view=uploads", "Back to online verification"],
-    title: "Upload your documents first",
-    lead: "Scan with your phone camera, enter your UID and upload a photo of each document. Come to the office only after they are approved.",
-    foot: "Check the same page to see which documents are approved or need a clearer photo.",
+  form: {
+    path: "https://docs.google.com/forms/d/1pWsaJnc3mz25zBzNGdwACVleV2nCbtToc0ghBbX81Ek/viewform",
+    back: ["/?view=forms", "Back to form submissions"],
+    title: "Submit your documents",
+    lead: "Scan with your phone camera, sign in with your Google account, fill in your details and upload each document.",
+    foot: "Upload clear photos or PDFs. The office will check them and contact you if anything is missing.",
   },
 } as const;
 
@@ -47,7 +48,7 @@ export default async function QrPosterPage({ searchParams }: { searchParams: Pro
   if (!(await getStaff())) notFound();
 
   const which = (await searchParams).for;
-  const poster = which === "queue" ? POSTERS.queue : which === "upload" ? POSTERS.upload : POSTERS.request;
+  const poster = which === "queue" ? POSTERS.queue : which === "form" ? POSTERS.form : POSTERS.request;
   const url = await formUrl(poster.path);
   // Plain black on white scans most reliably on every phone camera.
   const svg = await QRCode.toString(url, { type: "svg", errorCorrectionLevel: "M", margin: 0 });

@@ -22,7 +22,7 @@ import DailyProgress from "./DailyProgress";
 import DataQualityNote from "./DataQualityNote";
 import PendingDocuments from "./PendingDocuments";
 import QueueDesk from "./queue/QueueDesk";
-import UploadsReview from "./uploads/UploadsReview";
+import FormSubmissions from "./forms/FormSubmissions";
 import FilterBar from "./FilterBar";
 import OverviewHome from "./OverviewHome";
 import LiveUpdates from "./LiveUpdates";
@@ -35,7 +35,7 @@ import VerificationRegister from "./VerificationRegister";
 const TITLES: Record<ModuleId, string> = {
   overview: "Overview",
   verification: "Document verification",
-  uploads: "Online verification",
+  forms: "Form submissions",
   queue: "Verification queue",
   complaints: "Complaints and requests",
   "id-cards": "ID cards",
@@ -123,24 +123,19 @@ export default function Dashboard({
             </>
           )}
 
-          {view === "uploads" && (
+          {view === "forms" && (
             <>
               <header className="flex flex-wrap items-end gap-x-6 gap-y-3">
                 <div className="min-w-0">
-                  <h1>Online verification</h1>
-                  <p className="mt-1 text-sm text-muted">Documents students uploaded, pre-checked by AI. Approve or send back with a reason.</p>
+                  <h1>Form submissions</h1>
+                  <p className="mt-1 text-sm text-muted">Documents students uploaded through the Google Form. Verify or reject each one.</p>
                 </div>
-                <div className="ml-auto flex flex-wrap gap-2">
-                  <a href="/upload" target="_blank" rel="noopener" className="btn btn--quiet border border-rule">
-                    Open student upload page
-                  </a>
-                  <a href="/qr?for=upload" className="btn btn--primary">
-                    QR poster
-                  </a>
-                </div>
+                <a href="/qr?for=form" className="btn btn--primary ml-auto">
+                  QR poster
+                </a>
               </header>
               <div className="mt-8">
-                <UploadsReview />
+                <FormSubmissions />
               </div>
             </>
           )}
@@ -196,9 +191,18 @@ export default function Dashboard({
                     <SyncNowButton lastSync={audit.loadedAt} canSync={canSync} />
                   </div>
                 </div>
-                <button type="button" className="btn btn--primary ml-auto" onClick={() => downloadCsv(filtered)} disabled={filtered.length === 0}>
-                  Export CSV
-                </button>
+                <div className="ml-auto flex flex-wrap gap-2">
+                  <a
+                    href={`/api/staff/report${filters.institute ? `?school=${encodeURIComponent(filters.institute)}` : ""}`}
+                    className="btn btn--quiet border border-rule"
+                    data-report={filters.institute || "all"}
+                  >
+                    {filters.institute ? "Download school report" : "Download report"}
+                  </a>
+                  <button type="button" className="btn btn--primary" onClick={() => downloadCsv(filtered)} disabled={filtered.length === 0}>
+                    Export CSV
+                  </button>
+                </div>
               </header>
 
               <div role="tablist" aria-label="Document verification" className="mt-6 flex gap-1 border-b border-rule">
