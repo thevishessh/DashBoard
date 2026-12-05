@@ -9,6 +9,11 @@ export const STATUS_ALIASES: Record<string, Exclude<StatusBucket, "Unknown" | "B
   "pending docs": "Pending",
   "not verified": "Not Verified",
   "not verfied": "Not Verified",
+  // Typos seen in the Sheet
+  verifeid: "Verified",
+  verfied: "Verified",
+  verigfied: "Verified",
+  prnding: "Pending",
 };
 
 /** Display labels (sentence case) for each bucket. */

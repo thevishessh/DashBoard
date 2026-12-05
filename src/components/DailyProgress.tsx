@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { dailyActivity, staffActivity, staffName, type StatusEvent } from "@/lib/activity";
+import { dailyActivity, staffActivity, staffName, withCheckDates, type StatusEvent } from "@/lib/activity";
 import type { StudentRow } from "@/lib/data/types";
 import { addDays, istToday, weeklyVerified } from "@/lib/metrics";
 
@@ -22,8 +22,9 @@ const RANGES = [
 
 /** The office's daily work: files checked per day by outcome, and who changed how many statuses. */
 export default function DailyProgress({ rows, events }: { rows: StudentRow[]; events: StatusEvent[] }) {
-  const days = useMemo(() => dailyActivity(rows, DAYS), [rows]);
-  const week = useMemo(() => weeklyVerified(rows), [rows]);
+  const dated = useMemo(() => withCheckDates(rows, events), [rows, events]);
+  const days = useMemo(() => dailyActivity(dated, DAYS), [dated]);
+  const week = useMemo(() => weeklyVerified(dated), [dated]);
   const [range, setRange] = useState<(typeof RANGES)[number]["id"]>("today");
   const uids = useMemo(() => new Set(rows.map((r) => r.uid)), [rows]);
   const from = addDays(istToday(), -RANGES.find((r) => r.id === range)!.days);

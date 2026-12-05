@@ -3,7 +3,7 @@ import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import type { ModuleId } from "@/config/modules";
 import type { RequestStatus } from "@/config/requests";
 import type { StatusBucket } from "@/config/status";
-import type { StatusEvent } from "@/lib/activity";
+import { withCheckDates, type StatusEvent } from "@/lib/activity";
 import type { LoadAudit, StudentRow } from "@/lib/data/types";
 import {
   applyFilters,
@@ -87,6 +87,7 @@ export default function Dashboard({
   const fees = useMemo(() => byFeeStatus(filtered), [filtered]);
   const residence = useMemo(() => groupByStatus(filtered, "residence"), [filtered]);
   const unknown = useMemo(() => unrecognisedWords(rows), [rows]);
+  const datedRows = useMemo(() => withCheckDates(rows, events), [rows, events]);
 
   // The register drills down: schools, then the chosen school's programs.
   const drill = filters.institute ? "program" : "institute";
@@ -118,7 +119,7 @@ export default function Dashboard({
                 </div>
               </header>
               <div className="mt-8">
-                <OverviewHome students={rows} onOpen={open} />
+                <OverviewHome students={datedRows} onOpen={open} />
               </div>
             </>
           )}

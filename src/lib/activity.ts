@@ -83,5 +83,22 @@ export function staffActivity(events: StatusEvent[], fromDate: string, uids?: Se
   return { staff, unattributed };
 }
 
+/**
+ * Staff often change a status without filling "Date of Verification" (or leave an old date), so daily counts missed them.
+ * Each row's date becomes the India date of its latest status change when that is later than the sheet's date.
+ */
+export function withCheckDates(rows: StudentRow[], events: StatusEvent[]): StudentRow[] {
+  const last = new Map<string, string>();
+  for (const e of events) {
+    const d = istDate(e.at);
+    if (d > (last.get(e.uid) ?? "")) last.set(e.uid, d);
+  }
+  if (!last.size) return rows;
+  return rows.map((r) => {
+    const d = last.get(r.uid);
+    return d && d > r.verifiedOn ? { ...r, verifiedOn: d } : r;
+  });
+}
+
 /** "osd.registrar@culko.in" -> "osd.registrar" for display. */
 export const staffName = (email: string) => email.split("@")[0];
