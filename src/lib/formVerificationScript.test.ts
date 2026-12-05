@@ -81,6 +81,14 @@ describe("form verification script", () => {
     expect(docs.find((d: any) => d.name === "10th Marksheet").status).toBe("Pending");
   });
 
+  it("keeps a check while the same file is there, even after an edited response", () => {
+    const map = mapColumns_(HEADERS);
+    const same = { "10th Marksheet": { status: "Verified", remarks: "", by: "A", at: 500, files: ID } };
+    expect(documentsOf_(row("General", "UG"), map, same, 1000).find((d: any) => d.name === "10th Marksheet").status).toBe("Verified");
+    const changed = { "10th Marksheet": { status: "Verified", remarks: "", by: "A", at: 500, files: "someOtherFileId1" } };
+    expect(documentsOf_(row("General", "UG"), map, changed, 1000).find((d: any) => d.name === "10th Marksheet").status).toBe("Pending");
+  });
+
   it("rolls documents up into an overall status", () => {
     const s = (...st: string[]) => overallStatus_(st.map((status) => ({ status })));
     expect(s("Pending", "Missing", "Not applicable")).toBe("Pending");

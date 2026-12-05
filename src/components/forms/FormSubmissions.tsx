@@ -401,7 +401,7 @@ function DocRow({ uid, d, staff, onSaved }: { uid: string; d: SubmissionDoc; sta
     const r = await getJson("/api/staff/forms", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ uid, document: d.name, status, remarks, staff }),
+      body: JSON.stringify({ uid, document: d.name, status, remarks, staff, files: d.files.map((f) => f.id) }),
     });
     setSaving("");
     if (!r.ok) return setError(r.message);

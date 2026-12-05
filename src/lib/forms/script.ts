@@ -37,5 +37,5 @@ export class ScriptError extends Error {
 
 export const listSubmissions = () => call<{ students: unknown[] }>({ query: { action: "list" } }).then((d) => d.students);
 export const getSubmission = (uid: string) => call<{ student: unknown }>({ query: { action: "student", uid } }).then((d) => d.student);
-export const saveCheck = (b: { uid: string; document: string; status: string; remarks: string; staff: string }) =>
+export const saveCheck = (b: { uid: string; document: string; status: string; remarks: string; staff: string; files: string[] }) =>
   call<{ document: unknown; status: string }>({ body: { action: "verify", ...b } });

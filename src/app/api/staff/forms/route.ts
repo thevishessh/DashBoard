@@ -44,6 +44,7 @@ export async function POST(req: NextRequest) {
     status: str(b?.status, 10),
     remarks: str(b?.remarks, 500),
     staff: str(b?.staff, 60),
+    files: Array.isArray(b?.files) ? b.files.slice(0, 20).map((f: unknown) => str(f, 100)) : [],
   };
   if (!input.uid || !input.document || !["Verified", "Rejected"].includes(input.status))
     return NextResponse.json({ error: "Choose Verified or Rejected for a document." }, { status: 400 });

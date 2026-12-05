@@ -14,7 +14,8 @@
 var SHEET_ID = '17IKeMEK9pWV19Spj5mzgmABSo1r5MDsemg7qcUNv7S8'; // "Student Document Verification – Registrar Office (Responses)"
 var ROOT_FOLDER_ID = '10cOAoQXy3DOq2bzAUpAtY4ZsRH9ACxSq';
 var VERIFY_SHEET = 'Verification';
-var VERIFY_HEADERS = ['UID', 'Document', 'Status', 'Remarks', 'Verified By', 'Verified On'];
+var VERIFY_HEADERS = ['UID', 'Document', 'Status', 'Remarks', 'Verified By', 'Verified On', 'File'];
+var OLD_FOLDER = 'Old files'; // inside a student's folder: files replaced by an edited response
 var FOLDER_HEADER = 'Folder Link';
 var TZ = 'Asia/Kolkata';
 
@@ -112,7 +113,8 @@ function documentsOf_(row, map, checks, submittedAt) {
     var files = [];
     d.cols.forEach(function (c) { files = files.concat(fileIds_(row[c])); });
     var check = checks[d.doc.name];
-    if (check && check.at < submittedAt) check = null;
+    // A check counts while the same file is there; older checks without a file id count only if after this submission.
+    if (check && (check.files ? check.files !== files.join(',') : check.at < submittedAt)) check = null;
     var status = files.length ? (check ? check.status : 'Pending') : applies_(d.doc.when, category, level) ? 'Missing' : 'Not applicable';
     return {
       name: d.doc.name,
@@ -171,6 +173,8 @@ function verifySheet_() {
     sh = ss.insertSheet(VERIFY_SHEET);
     sh.appendRow(VERIFY_HEADERS);
     sh.setFrozenRows(1);
+  } else if (sh.getLastColumn() < VERIFY_HEADERS.length) {
+    sh.getRange(1, 1, 1, VERIFY_HEADERS.length).setValues([VERIFY_HEADERS]); // adds the File column to an older tab
   }
   return sh;
 }
@@ -181,7 +185,7 @@ function loadChecks_() {
   for (var i = 1; i < v.length; i++) {
     var uid = cleanUid_(v[i][0]);
     if (!uid) continue;
-    (out[uid] = out[uid] || {})[v[i][1]] = { status: String(v[i][2]), remarks: String(v[i][3]), by: String(v[i][4]), at: time_(v[i][5]) };
+    (out[uid] = out[uid] || {})[v[i][1]] = { status: String(v[i][2]), remarks: String(v[i][3]), by: String(v[i][4]), at: time_(v[i][5]), files: String(v[i][6] || '') };
   }
   return out;
 }
@@ -264,9 +268,7 @@ function getStudent_(uidParam) {
   var withFiles = function (docs) {
     return docs.map(function (d) {
       d.files = d.files.map(function (id) {
-        var name = '';
-        try { name = DriveApp.getFileById(id).getName(); } catch (err) { name = '(file not found)'; }
-        return { id: id, name: name, url: 'https://drive.google.com/file/d/' + id + '/view' };
+        return { id: id, name: '', url: 'https://drive.google.com/file/d/' + id + '/view' };
       });
       return d;
     });
@@ -300,13 +302,18 @@ function saveCheck_(b) {
   if (!staff) throw new Error('Enter your name first');
   if (b.status === 'Rejected' && !remarks) throw new Error('Write why the document is rejected');
 
-  var lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
+  // appendRow is atomic, so no lock (a shared lock would make staff wait behind form submissions).
+  {
     var s = submissions_(), subs = s.byUid[uid];
     if (!subs) throw new Error('No form submission found for ' + uid);
     var now = new Date();
-    verifySheet_().appendRow([uid, doc.name, b.status, remarks, staff, now]);
+    var entry = s.map.docs.filter(function (d) { return d.doc.name === doc.name; })[0];
+    var fileIds = [];
+    entry.cols.forEach(function (c) { fileIds = fileIds.concat(fileIds_(subs[0].row[c])); });
+    // Staff must have seen these exact files: the student may have replaced one since the page was opened.
+    if (Array.isArray(b.files) && b.files.join(',') !== fileIds.join(','))
+      throw new Error('The student changed this document. Reopen the student and check the new file.');
+    verifySheet_().appendRow([uid, doc.name, b.status, remarks, staff, now, fileIds.join(',')]);
     var checks = loadChecks_()[uid] || {};
     var docs = documentsOf_(subs[0].row, s.map, checks, subs[0].at);
     return {
@@ -314,8 +321,6 @@ function saveCheck_(b) {
       document: { name: doc.name, status: b.status, remarks: remarks, verifiedBy: staff, verifiedOn: now.toISOString() },
       status: overallStatus_(docs),
     };
-  } finally {
-    lock.releaseLock();
   }
 }
 
@@ -323,9 +328,9 @@ function saveCheck_(b) {
 
 /** Installable trigger (setup() adds it): runs after every form submission. */
 function onFormSubmit(e) {
-  var lock = LockService.getScriptLock();
-  lock.waitLock(30000);
-  try { organizeRow_(e.range.getRow()); } finally { lock.releaseLock(); }
+  // No lock: rows are independent, and a lock queue would time out when many students submit at once.
+  // Anything that fails here is picked up by organizeAll, which setup() schedules every 10 minutes.
+  organizeRow_(e.range.getRow());
 }
 
 function folderColumn_(sheet) {
@@ -365,6 +370,33 @@ function organizeRow_(rowNumber) {
     });
   });
   sheet.getRange(rowNumber, folderCol).setValue(folder.getUrl());
+  if (isNewestRow_(sheet, map, uid, rowNumber)) moveReplacedFiles_(folder, row, map);
+}
+
+/** True when no other response for this UID is newer (an older row must never push newer files aside). */
+function isNewestRow_(sheet, map, uid, rowNumber) {
+  var n = sheet.getLastRow() - 1;
+  if (n < 1 || map.timestamp < 0) return true;
+  var uids = sheet.getRange(2, map.fields.uid + 1, n, 1).getValues();
+  var stamps = sheet.getRange(2, map.timestamp + 1, n, 1).getValues();
+  var mine = time_(stamps[rowNumber - 2][0]);
+  for (var i = 0; i < n; i++) {
+    if (i !== rowNumber - 2 && cleanUid_(uids[i][0]) === uid && time_(stamps[i][0]) > mine) return false;
+  }
+  return true;
+}
+
+/** Files in the student's folder that the current answers no longer use go to "Old files" (kept, never deleted). */
+function moveReplacedFiles_(folder, row, map) {
+  var current = {};
+  map.docs.forEach(function (d) { d.cols.forEach(function (c) { fileIds_(row[c]).forEach(function (id) { current[id] = true; }); }); });
+  var old = null, files = folder.getFiles();
+  while (files.hasNext()) {
+    var f = files.next();
+    if (current[f.getId()]) continue;
+    if (!old) { var it = folder.getFoldersByName(OLD_FOLDER); old = it.hasNext() ? it.next() : folder.createFolder(OLD_FOLDER); }
+    try { f.moveTo(old); } catch (err) { console.warn('Could not move old file ' + f.getId() + ': ' + err); }
+  }
 }
 
 /** One-time: organize every response that has no Folder Link yet. Re-run if it stops at the time limit. */
@@ -372,9 +404,12 @@ function organizeAll() {
   var started = Date.now(), sheet = responseSheet_();
   var folderCol = folderColumn_(sheet);
   var links = sheet.getRange(1, folderCol, sheet.getLastRow(), 1).getValues();
+  var tsCol = mapColumns_(sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0]).timestamp + 1;
+  var stamps = tsCol > 0 ? sheet.getRange(1, tsCol, sheet.getLastRow(), 1).getValues() : [];
   var done = 0, left = 0;
   for (var r = 2; r <= links.length; r++) {
     if (links[r - 1][0]) continue;
+    if (stamps.length && Date.now() - time_(stamps[r - 1][0]) < 10 * 60 * 1000) continue; // onFormSubmit is on it
     if (Date.now() - started > 5 * 60 * 1000) { left++; continue; }
     organizeRow_(r);
     done++;
@@ -394,6 +429,10 @@ function setup() {
     if (t.getHandlerFunction() === 'onFormSubmit') ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('onFormSubmit').forSpreadsheet(ss_()).onFormSubmit().create();
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'organizeAll') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('organizeAll').timeBased().everyMinutes(10).create(); // catches any missed submission
   checkHeaders();
   console.log('Setup done. Dashboard token (keep it private): ' + props.getProperty('DASHBOARD_TOKEN'));
 }

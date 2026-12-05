@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 
 // Rate limits on public and login endpoints, counted per network (hashed IP, never stored raw).
 export const NETWORK_LIMITS = {
-  queueTokensPer10Min: 20, // a campus Wi-Fi shares one address, so this is generous; it stops bulk floods
+  queueTokensPer10Min: 300, // a whole campus Wi-Fi shares one address on rush days; this only stops scripted floods
   loginFailuresPerHour: 10,
 } as const;
 
