@@ -33,7 +33,7 @@ export default function ComplaintsInbox({ initialStatus = "Open" }: { initialSta
   const rows = load.kind === "ready" ? load.rows : [];
   const counts = useMemo(() => countByRequestStatus(rows), [rows]);
   const shown = useMemo(() => filterInbox(rows, filters), [rows, filters]);
-  const schools = useMemo(() => [...new Set(rows.map((r) => r.institute))].sort(), [rows]);
+  const schools = useMemo(() => [...new Set(rows.map((r) => r.institute).filter(Boolean))].sort(), [rows]);
   const set = (k: keyof InboxFilters, v: string) => {
     setOpenId(null);
     setFilters((f) => ({ ...f, [k]: v }));

@@ -4,9 +4,19 @@ import { getStaff, passwordRequired } from "@/lib/auth/staff";
 import { loadData } from "@/lib/data";
 import { loadRecentEvents } from "@/lib/db/events";
 import { readUrlState } from "@/lib/urlState";
+import { MODULES } from "@/config/modules";
+import type { Metadata } from "next";
 
 // Always read the current file on request (cached in memory until it changes).
 export const dynamic = "force-dynamic";
+
+type Search = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+// Server-set title, so a reload of ?view=... does not show "Overview" (the streamed metadata wins over document.title).
+export async function generateMetadata({ searchParams }: Search): Promise<Metadata> {
+  const { view } = readUrlState(await searchParams);
+  return { title: `${MODULES.find((m) => m.id === view)?.label ?? "Overview"} | Registrar Office` };
+}
 
 export default async function Page({
   searchParams,
