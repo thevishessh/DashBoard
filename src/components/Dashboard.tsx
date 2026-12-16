@@ -23,6 +23,7 @@ import DataQualityNote from "./DataQualityNote";
 import PendingDocuments from "./PendingDocuments";
 import QueueDesk from "./queue/QueueDesk";
 import FormSubmissions from "./forms/FormSubmissions";
+import IdCards from "./idcards/IdCards";
 import FilterBar from "./FilterBar";
 import OverviewHome from "./OverviewHome";
 import LiveUpdates from "./LiveUpdates";
@@ -137,6 +138,18 @@ export default function Dashboard({
               </header>
               <div className="mt-8">
                 <FormSubmissions />
+              </div>
+            </>
+          )}
+
+          {view === "id-cards" && (
+            <>
+              <header className="min-w-0">
+                <h1>ID cards</h1>
+                <p className="mt-1 text-sm text-muted">Printing and delivery of student ID cards, from the ID card Sheet. Updates every 10 minutes.</p>
+              </header>
+              <div className="mt-8">
+                <IdCards />
               </div>
             </>
           )}

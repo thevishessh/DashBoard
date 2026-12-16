@@ -141,3 +141,15 @@ CREATE TABLE IF NOT EXISTS upload_contacts (
   phone      text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- ID cards: a copy of the "Student ID Card Data 2026" Sheet (one tab per programme), replaced whole on every sync
+-- from apps-script/id-cards. A UID may appear in two tabs, so a card is one (programme, uid) row.
+CREATE TABLE IF NOT EXISTS id_cards (
+  programme text NOT NULL,
+  uid       text NOT NULL,
+  name      text NOT NULL DEFAULT '',
+  printing  text NOT NULL DEFAULT '',
+  delivered text NOT NULL DEFAULT '',
+  synced_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (programme, uid)
+);

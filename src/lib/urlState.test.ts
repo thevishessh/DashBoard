@@ -19,7 +19,8 @@ describe("url state", () => {
     expect(readUrlState({ view: "verification" }).tab).toBe("summary");
   });
 
-  it("ignores unknown statuses and disabled or unknown views", () => {
-    expect(readUrlState({ status: "Done", view: "id-cards", tab: "x" })).toEqual({ view: "overview", filters: {}, tab: "summary" });
+  it("ignores unknown statuses and unknown views", () => {
+    expect(readUrlState({ status: "Done", view: "nope", tab: "x" })).toEqual({ view: "overview", filters: {}, tab: "summary" });
+    expect(readUrlState({ view: "id-cards" }).view).toBe("id-cards");
   });
 });
