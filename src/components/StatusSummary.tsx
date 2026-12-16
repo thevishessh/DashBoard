@@ -1,6 +1,7 @@
 "use client";
 import { STATUS_BUCKETS, STATUS_COLORS, STATUS_LABELS, type StatusBucket } from "@/config/status";
 import type { Kpis } from "@/lib/metrics";
+import CountUp from "./CountUp";
 import StatusBar from "./StatusBar";
 
 /** The headline figure (verified of total) and the whole split as one bar; each key filters by its status. */
@@ -22,7 +23,7 @@ export default function StatusSummary({
         <div>
           <p className="text-sm text-muted">Verified</p>
           <p className="font-display text-[3rem] font-semibold leading-none tracking-[-0.03em] tabular-nums" data-kpi="Verified">
-            <span className="kpi-value">{k.counts.Verified.toLocaleString("en-IN")}</span>
+            <span className="kpi-value"><CountUp value={k.counts.Verified} /></span>
           </p>
         </div>
         <p className="pb-1 text-md text-ink-2">

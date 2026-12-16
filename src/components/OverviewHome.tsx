@@ -5,6 +5,7 @@ import type { StudentRow } from "@/lib/data/types";
 import { bySchool, kpis, weeklyVerified } from "@/lib/metrics";
 import type { RequestRow } from "@/lib/requests/repo";
 import { complaintStats } from "@/lib/requests/inbox";
+import CountUp from "./CountUp";
 import StatusBar from "./StatusBar";
 
 type Load = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; rows: RequestRow[] };
@@ -56,7 +57,7 @@ function StatCards({ students, onOpen }: { students: StudentRow[]; onOpen: (v: "
             </button>
           </div>
           <p className="mt-auto mb-2 pt-3 text-[40px] font-semibold leading-none tracking-[-0.04em] tabular-nums sm:text-[48px]" data-kpi={c.kpi}>
-            <span className="kpi-value">{c.value.toLocaleString("en-IN")}</span>
+            <span className="kpi-value"><CountUp value={c.value} /></span>
           </p>
           <p className={`text-[11.5px] sm:text-[13px] ${c.hero ? "text-accent-wash" : "text-muted"}`}>{c.note}</p>
         </article>
@@ -84,7 +85,7 @@ function Figure({ value, label, kpi }: { value: number; label: string; kpi?: str
     <div className="min-w-0">
       <dt className="font-display text-sm font-medium text-muted">{label}</dt>
       <dd className="mt-1 font-display text-[2rem] font-semibold leading-none tracking-[-0.028em] tabular-nums" data-kpi={kpi}>
-        <span className="kpi-value">{value.toLocaleString("en-IN")}</span>
+        <span className="kpi-value"><CountUp value={value} /></span>
       </dd>
     </div>
   );
@@ -203,7 +204,7 @@ function ComplaintsPanel({ onOpen }: { onOpen: (v: "complaints", s?: string) => 
           <div className="min-w-0">
           <div className="flex flex-wrap items-end gap-x-4 gap-y-1">
             <p className="font-display text-[3rem] font-semibold leading-none tracking-[-0.035em] tabular-nums" data-complaints="awaiting">
-              {awaiting.toLocaleString("en-IN")}
+              <CountUp value={awaiting} />
             </p>
             <p className="pb-1 text-ink-2">
               awaiting action, <span className="tabular-nums">{s.lastWeek}</span> raised in the last 7 days

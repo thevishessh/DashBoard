@@ -2,6 +2,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { REQUEST_CATEGORIES, REQUEST_STATUSES, LIMITS, type RequestStatus } from "@/config/requests";
 import type { RequestEvent, RequestRow } from "@/lib/requests/repo";
+import CountUp from "../CountUp";
 import { ageInDays, countByRequestStatus, filterInbox, type InboxFilters } from "@/lib/requests/inbox";
 
 type Load = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; rows: RequestRow[] };
@@ -62,7 +63,7 @@ export default function ComplaintsInbox({ initialStatus = "Open" }: { initialSta
                 >
                   <span className="block text-sm text-muted">{s}</span>
                   <span className="block font-display text-[2.25rem] font-semibold leading-none tracking-[-0.03em] tabular-nums" data-count={s}>
-                    {load.kind === "ready" ? counts[s].toLocaleString("en-IN") : "0"}
+                    <CountUp value={load.kind === "ready" ? counts[s] : 0} />
                   </span>
                 </button>
               </li>
