@@ -1,29 +1,30 @@
-/* Hallmark · shape: app screen · genre: modern-minimal · theme: Dose (deal 2/3, seed registrar-office-dashboard-tracking-bb2d·365d096e·2026-11-24·r0) · redesign: full
- * nav: kept sidebar, quiet paper-2 rail, collapses to a top strip under 60rem · signature: the verification register, schools drilling to programs · states: loading, empty, error, full · dose: white, no plastic, no window light
- * axes: light/grotesk-sans/chromatic-green · posture: committed · contrast: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P4 H5 E4 S4 R5 V4 · weakest: P, a registrar ledger is a familiar form; the argument is that not verified is grey, not an alarm, and green is earned */
-/* Hallmark · dropped onChange={(e) => setSort(e.target.value as Sort)}, onClick={() => setMode(m)}, onClick={(e) => { const label = (e as { activeLabel?: string } | null)?.activeLabel; if (onSelect && label) onSelect(label === selected ? "" : String(label)); }} · the program sort menu, the Count or percent toggle and the chart click left with the charts; the register sorts by any column and its rows filter on click */
-/* Hallmark · dropped onClick={() => downloadCsv(rows)}, onClick={() => set(k, "")}, onClick={() => setPage(0)} · export moved to the page header as downloadCsv(filtered); the filter chips duplicated the selects; the first page button left with the shorter pager */
-/* Hallmark · dropped onClick={() => onSelect(on ? "" : r.group)}, onClick={c.status ? () => onStatus(on ? "" : c.status!) : undefined}, onSelect={(g) => setOne("institute", g)}, onSelect={(g) => setOne("program", g)}, onSelect={setActive} · the same actions now run from the register rows, the status keys and the sidebar under new handler names */
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Cobalt (by request: deep navy, crisp) · redesign: full
+ * nav: kept sidebar, now a graphite (deep navy) rail with cobalt for the current module, collapses to a top strip under 60rem · signature: the verification ledger, one big verified count over the status meter · states: loading, empty, error, full
+ * axes: light/grotesk-sans/cool · posture: restrained · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V4 · weakest: P, a registrar ledger is a familiar form; the argument is a navy rail and one cobalt signal that marks only what is verified or chosen */
 /* Hallmark · dismissed 49 · the Overview buttons carry .btn, which sets white-space: nowrap below, and whitespace-nowrap as well */
+/* Hallmark · dismissed F4 · .btn is the white secondary keycap, not a filled button; .btn--primary is the only filled cobalt recipe */
+/* Hallmark · reworded "DOCUMENT VERIFICATION · NOW SERVING" to "Document verification: now serving" · 9 and 10 name tracked capitals and a middle-dot string */
 @import "tailwindcss";
 @import "./tokens.css";
 @import "./base.css" layer(base);
 
 @layer components {
+  /* fields: cut on two corners, muted border, cobalt focus */
   .control {
     height: 36px;
-    border: 1px solid var(--color-muted);
+    border: 1px solid var(--color-rule-2);
     border-radius: var(--radius-input);
     background-color: var(--color-paper);
     color: var(--color-ink);
     font-size: var(--text-sm);
     transition: border-color var(--dur-micro) var(--ease-out);
   }
-  .control:hover { border-color: var(--color-ink-2); }
-  .control:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -1px; }
+  .control:hover { border-color: var(--color-muted); }
+  .control:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -1px; border-color: var(--color-focus); }
   .control:disabled { opacity: 0.55; cursor: not-allowed; }
 
+  /* buttons are keycaps: a key face on a 3px bottom edge that lifts on hover and sinks on press */
   .btn {
     position: relative;
     display: inline-flex;
@@ -31,24 +32,46 @@
     gap: var(--space-xs);
     height: 36px;
     padding-inline: var(--space-md);
+    border: 1px solid var(--color-rule-2);
     border-radius: var(--radius-input);
+    background-color: var(--color-key-face);
+    color: var(--color-ink);
+    font-family: var(--font-display);
     font-size: var(--text-sm);
     font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
-    transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    box-shadow: var(--shadow-key);
+    transition: transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
   }
   .btn::after { content: ""; position: absolute; inset: -4px; }
-  .btn:active { transform: translateY(1px); }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:active { transform: translateY(3px); box-shadow: var(--shadow-key-press); }
+  .btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
   .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
-  .btn--primary { background-color: var(--color-accent); color: var(--color-accent-ink); }
+  .btn--primary { background-color: var(--color-accent); border-color: var(--color-accent-edge); color: var(--color-accent-ink); box-shadow: var(--shadow-key-accent); }
   .btn--primary:hover { background-color: var(--color-accent-deep); }
-  .btn--quiet { background-color: transparent; color: var(--color-ink-2); }
-  .btn--quiet:hover { background-color: var(--color-paper-3); }
+  /* the quiet button stays flat: it sits in toolbars and rows, where a key would shout */
+  .btn--quiet { border-color: transparent; background-color: transparent; color: var(--color-ink-2); box-shadow: none; }
+  .btn--quiet:hover { transform: none; background-color: var(--color-paper-3); color: var(--color-ink); }
+  .btn--quiet:active { transform: none; box-shadow: none; background-color: var(--color-rule); }
 
   .row-link { cursor: pointer; transition: background-color var(--dur-micro) var(--ease-out); }
   .row-link:hover { background-color: var(--color-row-hover); }
   .row-link:active { background-color: var(--color-paper-3); }
 
   .uid { font-family: var(--font-outlier); font-size: var(--text-sm); }
+
+  /* panels: a hairline, white on the paper ground, cut on two opposite corners where the browser can */
+  .panel { border: 1px solid var(--color-rule); border-radius: var(--radius-card); background-color: var(--color-key-face); box-shadow: var(--shadow-card); }
+  @supports (corner-shape: bevel) {
+    .panel { border-radius: var(--cut-l) 4px var(--cut-l) 4px; corner-shape: bevel round bevel round; }
+  }
+}
+
+@layer components {
+  /* the navy rail's links: muted until hovered, the current one on graphite-2 with a cobalt edge */
+  .rail-link { cursor: pointer; transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
+  .rail-link:hover { background-color: var(--color-graphite-2); color: var(--color-graphite-ink); }
+  .rail-link:focus-visible { outline: 2px solid var(--color-accent-2); outline-offset: -2px; }
 }

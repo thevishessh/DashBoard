@@ -21,7 +21,7 @@ export default function StatusSummary({
       <div className="flex flex-wrap items-end gap-x-10 gap-y-4">
         <div>
           <p className="text-sm text-muted">Verified</p>
-          <p className="font-display text-[3rem] leading-none tracking-[-0.03em] tabular-nums" data-kpi="Verified">
+          <p className="font-display text-[3rem] font-semibold leading-none tracking-[-0.03em] tabular-nums" data-kpi="Verified">
             <span className="kpi-value">{k.counts.Verified.toLocaleString("en-IN")}</span>
           </p>
         </div>

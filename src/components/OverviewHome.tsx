@@ -18,19 +18,22 @@ export default function OverviewHome({
   onOpen: (view: "verification" | "complaints", status?: string) => void;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-10 xl:grid-cols-2 xl:gap-12">
+    <div className="grid grid-cols-1 gap-8">
       <VerificationPanel students={students} onOpen={onOpen} />
       <ComplaintsPanel onOpen={onOpen} />
     </div>
   );
 }
 
-function Panel({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+function Panel({ id, title, action, children }: { id: string; title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section aria-labelledby={`${id}-head`} className="min-w-0 rounded-card border border-rule bg-paper p-5 md:p-6">
-      <h2 id={`${id}-head`} className="text-section">
-        {title}
-      </h2>
+    <section aria-labelledby={`${id}-head`} className="min-w-0 panel p-5 md:p-7">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id={`${id}-head`} className="text-section">
+          {title}
+        </h2>
+        {action}
+      </div>
       {children}
     </section>
   );
@@ -39,8 +42,8 @@ function Panel({ id, title, children }: { id: string; title: string; children: R
 function Figure({ value, label, kpi }: { value: number; label: string; kpi?: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className="font-display text-[1.75rem] leading-tight tracking-[-0.02em]" data-kpi={kpi}>
+      <dt className="font-display text-sm font-medium text-muted">{label}</dt>
+      <dd className="mt-1 font-display text-[2rem] font-semibold leading-none tracking-[-0.028em] tabular-nums" data-kpi={kpi}>
         <span className="kpi-value">{value.toLocaleString("en-IN")}</span>
       </dd>
     </div>
@@ -60,9 +63,19 @@ function VerificationPanel({ students, onOpen }: { students: StudentRow[]; onOpe
   );
 
   return (
-    <Panel id="ov-verification" title="Document verification">
-      <div className="mt-4 flex flex-wrap items-end gap-x-4 gap-y-1">
-        <p className="font-display text-[3rem] leading-none tracking-[-0.03em] tabular-nums" data-kpi="Verified">
+    <Panel
+      id="ov-verification"
+      title="Document verification"
+      action={
+        <button type="button" className="btn btn--primary whitespace-nowrap" onClick={() => onOpen("verification")}>
+          Open document verification
+        </button>
+      }
+    >
+      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12">
+      <div className="min-w-0">
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-1">
+        <p className="font-display text-[4.5rem] font-semibold leading-[0.9] tracking-[-0.035em] tabular-nums text-ink" data-kpi="Verified">
           <span className="kpi-value">{k.counts.Verified.toLocaleString("en-IN")}</span>
         </p>
         <p className="pb-1 text-ink-2">
@@ -77,31 +90,29 @@ function VerificationPanel({ students, onOpen }: { students: StudentRow[]; onOpe
         <StatusBar counts={k.counts} total={k.total} thick />
       </div>
 
-      <dl className="mt-5 grid grid-cols-3 gap-4">
+      <dl className="mt-6 grid grid-cols-3 gap-4 border-t border-rule pt-5">
         <Figure value={k.counts.Pending} label={STATUS_LABELS.Pending} kpi="Pending" />
         <Figure value={k.counts["Not Verified"]} label={STATUS_LABELS["Not Verified"]} kpi="Not Verified" />
         <Figure value={k.counts.Unknown + k.counts.Blank} label="Needs review" kpi="Needs review" />
       </dl>
+      </div>
 
       {mostPending.length > 0 && (
-        <div className="mt-6">
-          <h3 className="text-sm font-medium text-ink">Most pending, by school</h3>
-          <ul className="mt-2 divide-y divide-rule/70 border-y border-rule/70 text-sm">
+        <div className="min-w-0 lg:border-l lg:border-rule lg:pl-12">
+          <h3 className="font-display text-sm font-medium text-muted">Most pending, by school</h3>
+          <ul className="mt-3 divide-y divide-rule border-y border-rule text-sm">
             {mostPending.map((s) => (
-              <li key={s.group} className="flex items-baseline gap-3 py-2">
+              <li key={s.group} className="flex items-baseline gap-3 py-3">
                 <span className="min-w-0 flex-1 truncate text-ink-2" title={s.group}>
                   {s.group}
                 </span>
-                <span className="font-medium tabular-nums text-ink">{s.Pending}</span>
+                <span className="font-display text-lg font-semibold tabular-nums text-ink">{s.Pending}</span>
               </li>
             ))}
           </ul>
         </div>
       )}
-
-      <button type="button" className="btn btn--primary mt-6 whitespace-nowrap" onClick={() => onOpen("verification")}>
-        Open document verification
-      </button>
+      </div>
     </Panel>
   );
 }
@@ -128,7 +139,17 @@ function ComplaintsPanel({ onOpen }: { onOpen: (v: "complaints", s?: string) => 
   const awaiting = s ? s.byStatus.Open + s.byStatus["In progress"] : 0;
 
   return (
-    <Panel id="ov-complaints" title="Complaints and requests">
+    <Panel
+      id="ov-complaints"
+      title="Complaints and requests"
+      action={
+        load.kind !== "loading" && !(s && s.total === 0) ? (
+          <button type="button" className="btn whitespace-nowrap" onClick={() => onOpen("complaints")}>
+            Open complaints and requests
+          </button>
+        ) : undefined
+      }
+    >
       {load.kind === "loading" && (
         <div aria-busy="true" className="mt-4 space-y-3">
           <div className="h-12 w-32 rounded-input bg-paper-2" />
@@ -154,9 +175,10 @@ function ComplaintsPanel({ onOpen }: { onOpen: (v: "complaints", s?: string) => 
       )}
 
       {s && s.total > 0 && (
-        <>
-          <div className="mt-4 flex flex-wrap items-end gap-x-4 gap-y-1">
-            <p className="font-display text-[3rem] leading-none tracking-[-0.03em] tabular-nums" data-complaints="awaiting">
+        <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12">
+          <div className="min-w-0">
+          <div className="flex flex-wrap items-end gap-x-4 gap-y-1">
+            <p className="font-display text-[3rem] font-semibold leading-none tracking-[-0.035em] tabular-nums" data-complaints="awaiting">
               {awaiting.toLocaleString("en-IN")}
             </p>
             <p className="pb-1 text-ink-2">
@@ -164,15 +186,15 @@ function ComplaintsPanel({ onOpen }: { onOpen: (v: "complaints", s?: string) => 
             </p>
           </div>
 
-          <dl className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-rule pt-5 sm:grid-cols-4">
             {(["Open", "In progress", "Resolved", "Closed"] as const).map((st) => (
               <div key={st} className="min-w-0">
-                <dt className="text-sm text-muted">{st}</dt>
+                <dt className="font-display text-sm font-medium text-muted">{st}</dt>
                 <dd>
                   <button
                     type="button"
                     onClick={() => onOpen("complaints", st)}
-                    className="font-display text-[1.75rem] leading-tight tracking-[-0.02em] tabular-nums hover:text-accent-deep"
+                    className="mt-1 rounded-[4px] font-display text-[2rem] font-semibold leading-none tracking-[-0.028em] tabular-nums underline decoration-rule-2 decoration-1 underline-offset-[0.2em] transition-colors hover:text-accent-deep hover:decoration-accent"
                     data-complaints={st}
                     aria-label={`${st}: ${s.byStatus[st]} requests. Open the list`}
                   >
@@ -195,9 +217,10 @@ function ComplaintsPanel({ onOpen }: { onOpen: (v: "complaints", s?: string) => 
               "Every request has been answered."
             )}
           </p>
+          </div>
 
-          <div className="mt-6">
-            <h3 className="text-sm font-medium text-ink">By category</h3>
+          <div className="min-w-0 lg:border-l lg:border-rule lg:pl-12">
+            <h3 className="font-display text-sm font-medium text-muted">By category</h3>
             <table className="mt-2 w-full border-collapse text-sm">
               <thead className="text-xs text-muted">
                 <tr className="border-b border-rule">
@@ -217,14 +240,9 @@ function ComplaintsPanel({ onOpen }: { onOpen: (v: "complaints", s?: string) => 
               </tbody>
             </table>
           </div>
-        </>
+        </div>
       )}
 
-      {load.kind !== "loading" && !(s && s.total === 0) && (
-        <button type="button" className="btn btn--primary mt-6 whitespace-nowrap" onClick={() => onOpen("complaints")}>
-          Open complaints and requests
-        </button>
-      )}
     </Panel>
   );
 }

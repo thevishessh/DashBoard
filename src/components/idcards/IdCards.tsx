@@ -98,7 +98,7 @@ export default function IdCards() {
               <li key={t.label}>
                 <button type="button" aria-pressed={on} onClick={() => set("stage", t.stage)} className={`row-link -mx-2 w-full rounded-input px-2 py-1 text-left ${on ? "bg-accent-soft" : ""}`}>
                   <span className="block text-sm text-muted">{t.label}</span>
-                  <span className="block font-display text-[2.25rem] leading-none tracking-[-0.03em] tabular-nums">{n(t.value)}</span>
+                  <span className="block font-display text-[2.25rem] font-semibold leading-none tracking-[-0.03em] tabular-nums">{n(t.value)}</span>
                   {t.stage && counts.total > 0 && <span className="text-xs text-muted">{Math.round((t.value / counts.total) * 100)}%</span>}
                 </button>
               </li>

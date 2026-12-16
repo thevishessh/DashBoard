@@ -61,7 +61,7 @@ export default function ComplaintsInbox({ initialStatus = "Open" }: { initialSta
                   className={`row-link -mx-2 rounded-input px-2 py-1 text-left ${on ? "bg-accent-soft" : ""}`}
                 >
                   <span className="block text-sm text-muted">{s}</span>
-                  <span className="block font-display text-[2.25rem] leading-none tracking-[-0.03em] tabular-nums" data-count={s}>
+                  <span className="block font-display text-[2.25rem] font-semibold leading-none tracking-[-0.03em] tabular-nums" data-count={s}>
                     {load.kind === "ready" ? counts[s].toLocaleString("en-IN") : "0"}
                   </span>
                 </button>
@@ -328,7 +328,7 @@ function RequestDetail({ row, onSaved }: { row: RequestRow; onSaved: (r: Request
         </div>
       </div>
 
-      <form onSubmit={save} className="min-w-0 space-y-4 rounded-card border border-rule bg-paper p-4">
+      <form onSubmit={save} className="min-w-0 space-y-4 panel p-4">
         <h4 className="text-sm font-medium text-ink">Update</h4>
         <label className="block text-xs text-muted">
           Status

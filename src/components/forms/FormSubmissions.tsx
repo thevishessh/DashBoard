@@ -149,7 +149,7 @@ export default function FormSubmissions() {
           <li>
             <button type="button" onClick={() => set("status", "")} className={`row-link -mx-2 rounded-input px-2 py-1 text-left ${!filters.status ? "bg-accent-soft" : ""}`}>
               <span className="block text-sm text-muted">Total</span>
-              <span className="block font-display text-[2.25rem] leading-none tracking-[-0.03em] tabular-nums">{rows.length.toLocaleString("en-IN")}</span>
+              <span className="block font-display text-[2.25rem] font-semibold leading-none tracking-[-0.03em] tabular-nums">{rows.length.toLocaleString("en-IN")}</span>
             </button>
           </li>
           {OVERALL_STATUSES.map((s) => {
@@ -158,7 +158,7 @@ export default function FormSubmissions() {
               <li key={s}>
                 <button type="button" aria-pressed={on} onClick={() => set("status", on ? "" : s)} className={`row-link -mx-2 rounded-input px-2 py-1 text-left ${on ? "bg-accent-soft" : ""}`}>
                   <span className="block text-sm text-muted">{s}</span>
-                  <span className="block font-display text-[2.25rem] leading-none tracking-[-0.03em] tabular-nums">{counts[s].toLocaleString("en-IN")}</span>
+                  <span className="block font-display text-[2.25rem] font-semibold leading-none tracking-[-0.03em] tabular-nums">{counts[s].toLocaleString("en-IN")}</span>
                 </button>
               </li>
             );
@@ -321,7 +321,7 @@ const DETAIL_LABELS: [keyof SubmissionDetail["details"], string][] = [
 
 function StudentPanel({ s, staff, onChecked, onClose }: { s: SubmissionDetail; staff: string; onChecked: (s: SubmissionDetail) => void; onClose: () => void }) {
   return (
-    <section aria-labelledby="student-head" className="rounded-card border border-rule bg-paper p-4 md:p-6">
+    <section aria-labelledby="student-head" className="panel p-4 md:p-6">
       <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
         <div className="min-w-0">
           <h2 id="student-head" className="text-title">

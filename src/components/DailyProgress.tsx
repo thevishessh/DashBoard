@@ -47,17 +47,17 @@ export default function DailyProgress({ rows, events }: { rows: StudentRow[]; ev
         <dl className="mt-4 flex flex-wrap gap-x-10 gap-y-3">
           <div>
             <dt className="text-sm text-muted">Verified this week</dt>
-            <dd className="font-display text-[2rem] leading-none tracking-[-0.02em]" data-progress="week">
+            <dd className="font-display text-[2rem] font-semibold leading-none tracking-[-0.02em]" data-progress="week">
               {week.thisWeek}
             </dd>
           </div>
           <div>
             <dt className="text-sm text-muted">Pending this week</dt>
-            <dd className="font-display text-[2rem] leading-none tracking-[-0.02em]">{week7.p}</dd>
+            <dd className="font-display text-[2rem] font-semibold leading-none tracking-[-0.02em]">{week7.p}</dd>
           </div>
           <div>
             <dt className="text-sm text-muted">Checked this week</dt>
-            <dd className="font-display text-[2rem] leading-none tracking-[-0.02em] text-ink-2">{week7.v + week7.p + week7.n}</dd>
+            <dd className="font-display text-[2rem] font-semibold leading-none tracking-[-0.02em] text-ink-2">{week7.v + week7.p + week7.n}</dd>
           </div>
           <div className="self-end pb-1 text-sm text-ink-2">Verified last week: {week.lastWeek}</div>
         </dl>

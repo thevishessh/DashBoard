@@ -118,7 +118,7 @@ function Waiting({ token, onReset }: { token: number; onReset: () => void }) {
   return (
     <section aria-live="polite" className="rounded-card border border-rule bg-paper-2 p-6 text-center">
       <p className="text-sm text-muted">Your token number</p>
-      <p className="mt-2 font-display text-[5rem] leading-none text-ink tabular-nums">{token}</p>
+      <p className="mt-2 font-display text-[5rem] font-semibold leading-none text-ink tabular-nums">{token}</p>
       <p className="mt-2 text-xs text-muted">Take a screenshot of this page.</p>
       <div className="mt-6 text-md">
         {!s ? (
