@@ -146,7 +146,7 @@ export default function Dashboard({
             <>
               <header className="min-w-0">
                 <h1>ID cards</h1>
-                <p className="mt-1 text-sm text-muted">Printing and delivery of student ID cards, from the ID card Sheet. Updates every 10 minutes.</p>
+                <p className="mt-1 text-sm text-muted">Printing and delivery of student ID cards, from the ID card Sheet. Updates every 5 minutes.</p>
               </header>
               <div className="mt-8">
                 <IdCards />

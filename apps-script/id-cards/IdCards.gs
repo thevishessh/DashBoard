@@ -3,7 +3,7 @@
  *
  * Add this as a second file (IdCards.gs) in the dashboard's LIVE sync project (the one bound to
  * "Verification Student 2026"): it reuses that file's DASHBOARD, SYNC_TOKEN and post_(). Then choose
- * "setupIdCards" and press Run once. After that it sends the Sheet every 10 minutes when it has changed.
+ * "setupIdCards" and press Run once. After that it sends the Sheet every 5 minutes when it has changed.
  *
  * Every tab with a "UID" header is read: UID, NAME, PRINTING STATUS, DELIVERED TO DEPT. (found by header text).
  * Summary tabs without a UID column ("All Programme") are skipped. The dashboard replaces its copy each time.
@@ -56,11 +56,11 @@ function syncIdCards(force) {
   return "failed";
 }
 
-/** Run once: adds the 10-minute ID card trigger (leaves the live-sync triggers alone) and sends the Sheet now. */
+/** Run once: adds the 5-minute ID card trigger (leaves the live-sync triggers alone) and sends the Sheet now. */
 function setupIdCards() {
   ScriptApp.getProjectTriggers().forEach(function (t) {
     if (t.getHandlerFunction() === "syncIdCards") ScriptApp.deleteTrigger(t);
   });
-  ScriptApp.newTrigger("syncIdCards").timeBased().everyMinutes(10).create();
+  ScriptApp.newTrigger("syncIdCards").timeBased().everyMinutes(5).create();
   console.log(syncIdCards(true));
 }

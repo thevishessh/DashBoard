@@ -68,7 +68,7 @@ export default function IdCards() {
   if (!cards.length)
     return (
       <p className="border-y border-rule py-10 text-center text-ink">
-        No ID card data yet. It arrives from the ID card Sheet within 10 minutes of the sync script being set up.
+        No ID card data yet. It arrives from the ID card Sheet within 5 minutes of the sync script being set up.
       </p>
     );
 
