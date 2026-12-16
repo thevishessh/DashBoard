@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countByOverall, filterSubmissions, levelOf, type SubmissionSummary } from "./submissions";
+import { countByOverall, filterSubmissions, levelOf, sortSubmissions, type SubmissionSummary } from "./submissions";
 
 const row = (p: Partial<SubmissionSummary>): SubmissionSummary => ({
   uid: "26BCS1001",
@@ -38,5 +38,16 @@ describe("form submissions list", () => {
   it("counts every overall status", () => {
     expect(countByOverall(rows)).toEqual({ Pending: 1, "In Progress": 0, Verified: 1, Rejected: 1 });
     expect(countByOverall([])).toEqual({ Pending: 0, "In Progress": 0, Verified: 0, Rejected: 0 });
+  });
+  it("sorts newest first by default, undated rows last", () => {
+    const dated = [
+      row({ uid: "A", name: "zoya", submittedAt: "2026-12-10T05:00:00.000Z" }),
+      row({ uid: "B", name: "Bina", submittedAt: "" }),
+      row({ uid: "C", name: "amit", submittedAt: "2026-12-16T05:00:00.000Z" }),
+    ];
+    expect(sortSubmissions(dated).map((r) => r.uid)).toEqual(["C", "A", "B"]);
+    expect(sortSubmissions(dated, "oldest").map((r) => r.uid)).toEqual(["A", "C", "B"]);
+    expect(sortSubmissions(dated, "name").map((r) => r.uid)).toEqual(["C", "B", "A"]);
+    expect(dated.map((r) => r.uid)).toEqual(["A", "B", "C"]);
   });
 });

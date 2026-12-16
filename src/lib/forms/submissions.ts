@@ -41,6 +41,17 @@ export interface SubmissionFilters {
   course?: string;
   level?: string;
   search?: string;
+  sort?: SubmissionSort;
+}
+
+export const SUBMISSION_SORTS = { newest: "Newest first", oldest: "Oldest first", name: "Name A to Z" } as const;
+export type SubmissionSort = keyof typeof SUBMISSION_SORTS;
+
+/** A sorted copy; newest first unless asked otherwise. Rows without a date go last. */
+export function sortSubmissions(rows: SubmissionSummary[], sort: SubmissionSort = "newest"): SubmissionSummary[] {
+  if (sort === "name") return [...rows].sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+  const dir = sort === "oldest" ? 1 : -1;
+  return [...rows].sort((a, b) => (!a.submittedAt ? 1 : !b.submittedAt ? -1 : dir * a.submittedAt.localeCompare(b.submittedAt)));
 }
 
 /** "UG" or "PG" from the program-level answer, else the answer as given. */

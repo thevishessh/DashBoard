@@ -4,6 +4,9 @@ import {
   OVERALL_STATUSES,
   countByOverall,
   filterSubmissions,
+  sortSubmissions,
+  SUBMISSION_SORTS,
+  type SubmissionSort,
   levelOf,
   type DocStatus,
   type SubmissionDetail,
@@ -88,7 +91,7 @@ export default function FormSubmissions() {
 
   const rows = list.kind === "ready" ? list.data : [];
   const counts = useMemo(() => countByOverall(rows), [rows]);
-  const shown = useMemo(() => filterSubmissions(rows, filters), [rows, filters]);
+  const shown = useMemo(() => sortSubmissions(filterSubmissions(rows, filters), filters.sort), [rows, filters]);
   const courses = useMemo(() => [...new Set(rows.map((r) => r.course).filter(Boolean))].sort(), [rows]);
   const set = (k: keyof SubmissionFilters, v: string) => {
     setLimit(PAGE);
@@ -163,7 +166,7 @@ export default function FormSubmissions() {
         </ul>
       </section>
 
-      <form role="search" aria-label="Filter submissions" onSubmit={(e) => e.preventDefault()} className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,2fr)]">
+      <form role="search" aria-label="Filter submissions" onSubmit={(e) => e.preventDefault()} className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,2fr)]">
         <label className="min-w-0 text-xs text-muted">
           Status
           <select className="control mt-1 block w-full pl-2.5 pr-7" value={filters.status ?? ""} onChange={(e) => set("status", e.target.value)}>
@@ -187,6 +190,16 @@ export default function FormSubmissions() {
             <option value="">All</option>
             {courses.map((c) => (
               <option key={c}>{c}</option>
+            ))}
+          </select>
+        </label>
+        <label className="col-span-2 min-w-0 text-xs text-muted md:col-span-1">
+          Sort
+          <select className="control mt-1 block w-full pl-2.5 pr-7" value={filters.sort ?? "newest"} onChange={(e) => set("sort", e.target.value as SubmissionSort)}>
+            {Object.entries(SUBMISSION_SORTS).map(([v, label]) => (
+              <option key={v} value={v}>
+                {label}
+              </option>
             ))}
           </select>
         </label>
@@ -219,7 +232,7 @@ export default function FormSubmissions() {
               All submissions
             </h2>
             <p className="text-sm text-muted">
-              {shown.length.toLocaleString("en-IN")} of {rows.length.toLocaleString("en-IN")} shown. Latest submission per UID.
+              {shown.length.toLocaleString("en-IN")} of {rows.length.toLocaleString("en-IN")} shown, {SUBMISSION_SORTS[filters.sort ?? "newest"].toLowerCase()}. Latest submission per UID.
             </p>
             <button type="button" className="btn btn--quiet ml-auto" onClick={fetchList}>
               Refresh
