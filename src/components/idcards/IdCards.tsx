@@ -11,7 +11,7 @@ const fmtTime = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZon
 
 // One hue, light to dark, in the order a card moves: grey (not printed yet), light cobalt (printed), cobalt (delivered).
 // Same tokens as the verification meter, so "done" reads the same everywhere. Figures sit beside every bar (contrast relief).
-const STAGE_PARTS = [
+export const STAGE_PARTS = [
   { key: "delivered", label: "Delivered to department", color: "var(--color-status-verified)" },
   { key: "printed", label: "Printed, not delivered", color: "var(--color-status-pending)" },
   { key: "notPrinted", label: "Not printed", color: "var(--color-status-not-verified)" },
@@ -19,7 +19,7 @@ const STAGE_PARTS = [
 type StageCounts = Record<(typeof STAGE_PARTS)[number]["key"], number>;
 
 /** The three stages as one stacked bar; width is the share of `scale` (1 = full width). Segments carry their own tooltip. */
-function StageBar({ c, scale = 1, thick = false, name }: { c: StageCounts; scale?: number; thick?: boolean; name: string }) {
+export function StageBar({ c, scale = 1, thick = false, name }: { c: StageCounts; scale?: number; thick?: boolean; name: string }) {
   const total = c.delivered + c.printed + c.notPrinted;
   const label = `${name}: ` + STAGE_PARTS.map((p) => `${p.label} ${n(c[p.key])}`).join(", ");
   return (

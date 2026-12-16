@@ -6,6 +6,8 @@ import { bySchool, kpis, weeklyVerified } from "@/lib/metrics";
 import type { RequestRow } from "@/lib/requests/repo";
 import { complaintStats } from "@/lib/requests/inbox";
 import CountUp from "./CountUp";
+import { STAGE_PARTS, StageBar } from "./idcards/IdCards";
+import { countCards, type IdCard } from "@/lib/idcards/cards";
 import StatusBar from "./StatusBar";
 
 type Load = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; rows: RequestRow[] };
@@ -16,37 +18,32 @@ export default function OverviewHome({
   onOpen,
 }: {
   students: StudentRow[];
-  onOpen: (view: "verification" | "complaints", status?: string) => void;
+  onOpen: (view: "verification" | "complaints" | "id-cards", status?: string) => void;
 }) {
   return (
     <div className="grid grid-cols-1 gap-4">
       <StatCards students={students} onOpen={onOpen} />
       <VerificationPanel students={students} onOpen={onOpen} />
       <ComplaintsPanel onOpen={onOpen} />
+      <IdCardsPanel onOpen={onOpen} />
     </div>
   );
 }
 
-/** The four headline counts as cards; the total sits on the green hero card. Each arrow opens the verification module. */
-function StatCards({ students, onOpen }: { students: StudentRow[]; onOpen: (v: "verification") => void }) {
-  const k = useMemo(() => kpis(students), [students]);
-  const week = useMemo(() => weeklyVerified(students), [students]);
-  const cards = [
-    { kpi: "Total", title: "Total students", value: k.total, note: `${k.percent.Verified}% verified so far`, hero: true },
-    { kpi: "Verified", title: STATUS_LABELS.Verified, value: k.counts.Verified, note: `${week.thisWeek} this week, ${week.lastWeek} last week` },
-    { kpi: "Pending", title: STATUS_LABELS.Pending, value: k.counts.Pending, note: "Documents in, check not finished" },
-    { kpi: "Not Verified", title: STATUS_LABELS["Not Verified"], value: k.counts["Not Verified"], note: "Not checked yet" },
-  ];
+type Stat = { kpi: string; title: string; value: number; note: string; hero?: boolean; open: () => void; openLabel: string };
+
+/** Four headline counts as cards, the first on the green hero card. Each arrow opens the module. */
+function StatRow({ cards, gapAbove = false }: { cards: Stat[]; gapAbove?: boolean }) {
   return (
-    <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
+    <div className={`grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4 ${gapAbove ? "mt-4 md:mt-6" : ""}`}>
       {cards.map((c) => (
         <article key={c.kpi} className={`panel lift flex min-h-[150px] min-w-0 flex-col p-[18px] sm:p-5 xl:min-h-[164px] ${c.hero ? "panel--hero" : ""}`}>
           <div className="flex items-start justify-between gap-2.5">
             <h2 className="text-[14.5px] font-medium tracking-[-0.015em] sm:text-[16.5px]">{c.title}</h2>
             <button
               type="button"
-              onClick={() => onOpen("verification")}
-              aria-label={`Open document verification from ${c.title}`}
+              onClick={c.open}
+              aria-label={c.openLabel}
               className={`grid size-[30px] shrink-0 place-items-center rounded-full transition-transform duration-300 hover:rotate-45 sm:size-[38px] ${
                 c.hero ? "bg-accent-ink text-accent-deep" : "shadow-[inset_0_0_0_1.5px_currentColor]"
               }`}
@@ -63,6 +60,23 @@ function StatCards({ students, onOpen }: { students: StudentRow[]; onOpen: (v: "
         </article>
       ))}
     </div>
+  );
+}
+
+function StatCards({ students, onOpen }: { students: StudentRow[]; onOpen: (v: "verification") => void }) {
+  const k = useMemo(() => kpis(students), [students]);
+  const week = useMemo(() => weeklyVerified(students), [students]);
+  const open = () => onOpen("verification");
+  const label = (t: string) => `Open document verification from ${t}`;
+  return (
+    <StatRow
+      cards={[
+        { kpi: "Total", title: "Total students", value: k.total, note: `${k.percent.Verified}% verified so far`, hero: true, open, openLabel: label("Total students") },
+        { kpi: "Verified", title: STATUS_LABELS.Verified, value: k.counts.Verified, note: `${week.thisWeek} this week, ${week.lastWeek} last week`, open, openLabel: label("Verified") },
+        { kpi: "Pending", title: STATUS_LABELS.Pending, value: k.counts.Pending, note: "Documents in, check not finished", open, openLabel: label("Pending") },
+        { kpi: "Not Verified", title: STATUS_LABELS["Not Verified"], value: k.counts["Not Verified"], note: "Not checked yet", open, openLabel: label("Not verified") },
+      ]}
+    />
   );
 }
 
@@ -162,8 +176,21 @@ function ComplaintsPanel({ onOpen }: { onOpen: (v: "complaints", s?: string) => 
 
   const s = useMemo(() => (load.kind === "ready" ? complaintStats(load.rows) : null), [load]);
   const awaiting = s ? s.byStatus.Open + s.byStatus["In progress"] : 0;
+  const by = (st: "Open" | "In progress" | "Resolved" | "Closed") => s?.byStatus[st] ?? 0;
+  const go = (st?: string) => () => onOpen("complaints", st);
+  const lbl = (t: string) => `Open complaints and requests: ${t}`;
 
   return (
+    <>
+    <StatRow
+      gapAbove
+      cards={[
+        { kpi: "awaiting", title: "Awaiting action", value: awaiting, note: s ? `${s.lastWeek} raised in the last 7 days` : "Loading", hero: true, open: go("Open"), openLabel: lbl("awaiting action") },
+        { kpi: "Open", title: "Open", value: by("Open"), note: "Not picked up yet", open: go("Open"), openLabel: lbl("open") },
+        { kpi: "In progress", title: "In progress", value: by("In progress"), note: "Being worked on", open: go("In progress"), openLabel: lbl("in progress") },
+        { kpi: "Resolved", title: "Resolved", value: by("Resolved"), note: `${by("Closed")} closed as well`, open: go("Resolved"), openLabel: lbl("resolved") },
+      ]}
+    />
     <Panel
       id="ov-complaints"
       title="Complaints and requests"
@@ -202,35 +229,7 @@ function ComplaintsPanel({ onOpen }: { onOpen: (v: "complaints", s?: string) => 
       {s && s.total > 0 && (
         <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12">
           <div className="min-w-0">
-          <div className="flex flex-wrap items-end gap-x-4 gap-y-1">
-            <p className="font-display text-[3rem] font-semibold leading-none tracking-[-0.035em] tabular-nums" data-complaints="awaiting">
-              <CountUp value={awaiting} />
-            </p>
-            <p className="pb-1 text-ink-2">
-              awaiting action, <span className="tabular-nums">{s.lastWeek}</span> raised in the last 7 days
-            </p>
-          </div>
-
-          <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-rule pt-5 sm:grid-cols-4">
-            {(["Open", "In progress", "Resolved", "Closed"] as const).map((st) => (
-              <div key={st} className="min-w-0">
-                <dt className="font-display text-sm font-medium text-muted">{st}</dt>
-                <dd>
-                  <button
-                    type="button"
-                    onClick={() => onOpen("complaints", st)}
-                    className="mt-1 rounded-[4px] font-display text-[2rem] font-semibold leading-none tracking-[-0.028em] tabular-nums underline decoration-rule-2 decoration-1 underline-offset-[0.2em] transition-colors hover:text-accent-deep hover:decoration-accent"
-                    data-complaints={st}
-                    aria-label={`${st}: ${s.byStatus[st]} requests. Open the list`}
-                  >
-                    {s.byStatus[st].toLocaleString("en-IN")}
-                  </button>
-                </dd>
-              </div>
-            ))}
-          </dl>
-
-          <p className="mt-4 text-sm text-ink-2">
+          <p className="text-sm text-ink-2">
             {s.waitingOver3Days > 0 ? (
               <>
                 <b className="font-medium text-ink">{s.waitingOver3Days}</b> waiting more than 3 days, the oldest for{" "}
@@ -269,5 +268,88 @@ function ComplaintsPanel({ onOpen }: { onOpen: (v: "complaints", s?: string) => 
       )}
 
     </Panel>
+    </>
+  );
+}
+
+type CardLoad = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; cards: IdCard[] };
+
+/** ID cards at a glance: the three stages as figures and one bar. The full list lives in the ID cards module. */
+function IdCardsPanel({ onOpen }: { onOpen: (v: "id-cards") => void }) {
+  const [load, setLoad] = useState<CardLoad>({ kind: "loading" });
+
+  useEffect(() => {
+    let live = true;
+    fetch("/api/staff/id-cards", { cache: "no-store" })
+      .then(async (res) => {
+        const body = await res.json().catch(() => ({}));
+        if (!live) return;
+        setLoad(res.ok ? { kind: "ready", cards: body.cards ?? [] } : { kind: "error", message: body.error ?? "ID cards could not be loaded." });
+      })
+      .catch(() => live && setLoad({ kind: "error", message: "No connection. ID cards could not be loaded." }));
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const c = useMemo(() => (load.kind === "ready" ? countCards(load.cards) : null), [load]);
+  const open = () => onOpen("id-cards");
+  const lbl = (t: string) => `Open ID cards from ${t}`;
+  const pct = (v: number) => (c && c.total ? `${Math.round((v / c.total) * 100)}% of all cards` : "Loading");
+
+  return (
+    <>
+    <StatRow
+      gapAbove
+      cards={[
+        { kpi: "Cards", title: "All ID cards", value: c?.total ?? 0, note: c ? `${pct(c.delivered).replace(" of all cards", "")} delivered so far` : "Loading", hero: true, open, openLabel: lbl("all ID cards") },
+        { kpi: "delivered", title: "Delivered", value: c?.delivered ?? 0, note: pct(c?.delivered ?? 0), open, openLabel: lbl("delivered") },
+        { kpi: "printed", title: "Printed, not delivered", value: c?.printed ?? 0, note: pct(c?.printed ?? 0), open, openLabel: lbl("printed, not delivered") },
+        { kpi: "notPrinted", title: "Not printed", value: c?.notPrinted ?? 0, note: pct(c?.notPrinted ?? 0), open, openLabel: lbl("not printed") },
+      ]}
+    />
+    <Panel
+      id="ov-id-cards"
+      title="ID cards"
+      action={
+        load.kind !== "loading" ? (
+          <button type="button" className="btn whitespace-nowrap" onClick={() => onOpen("id-cards")}>
+            Open ID cards
+          </button>
+        ) : undefined
+      }
+    >
+      {load.kind === "loading" && (
+        <div aria-busy="true" className="mt-4 space-y-3">
+          <div className="h-12 w-32 rounded-input bg-paper-2" />
+          <div className="h-6 rounded-[4px] bg-paper-2" />
+        </div>
+      )}
+
+      {load.kind === "error" && (
+        <p role="alert" className="mt-4 text-sm text-error">
+          {load.message}
+        </p>
+      )}
+
+      {c && c.total === 0 && <p className="mt-4 text-ink">No ID card data yet. It arrives from the ID card Sheet within 5 minutes.</p>}
+
+      {c && c.total > 0 && (
+        <>
+          <div className="mt-6">
+            <StageBar c={c} thick name="All cards" />
+            <ul aria-label="Legend" className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-2">
+              {STAGE_PARTS.map((p) => (
+                <li key={p.key} className="flex items-center gap-2">
+                  <span aria-hidden="true" className="inline-block size-3 rounded-[3px]" style={{ backgroundColor: p.color }} />
+                  {p.label} <span className="tabular-nums text-ink">{Math.round((c[p.key] / c.total) * 100)}%</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </>
+      )}
+    </Panel>
+    </>
   );
 }

@@ -97,7 +97,7 @@ export default function Dashboard({
     [filtered, drill],
   );
 
-  const open = (v: "verification" | "complaints", status?: string) => {
+  const open = (v: "verification" | "complaints" | "id-cards", status?: string) => {
     if (v === "complaints") setInboxStatus((status as RequestStatus) ?? "Open");
     setView(v);
     window.scrollTo({ top: 0 });
