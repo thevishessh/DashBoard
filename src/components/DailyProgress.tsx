@@ -6,7 +6,7 @@ import { addDays, istToday, weeklyVerified } from "@/lib/metrics";
 
 const DAYS = 30;
 const fmt = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
-const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 const SEGMENTS = [
   { key: "verified", label: "Verified", color: "var(--color-status-verified)" },

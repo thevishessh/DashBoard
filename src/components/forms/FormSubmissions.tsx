@@ -20,8 +20,8 @@ type Load<T> = { kind: "idle" } | { kind: "loading" } | { kind: "error"; message
 const NAME_KEY = "registrar.staffName";
 const PAGE = 100;
 const fmtTime = (iso: string) =>
-  iso ? new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : "";
-const fmtDate = (iso: string) => (iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "");
+  iso ? new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+const fmtDate = (iso: string) => (iso ? new Date(iso).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short" }) : "");
 
 async function getJson(url: string, init?: RequestInit) {
   try {

@@ -8,7 +8,7 @@ export default function SyncNowButton({ lastSync, canSync = false }: { lastSync:
   const router = useRouter();
   const [pending, start] = useTransition();
   const [result, setResult] = useState<SyncNowResult | null>(null);
-  const when = new Date(lastSync).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  const when = new Date(lastSync).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">

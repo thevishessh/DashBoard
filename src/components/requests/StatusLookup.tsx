@@ -3,7 +3,7 @@ import { useActionState } from "react";
 import { lookupStatus, type LookupState } from "@/app/request/status/actions";
 
 const fmt = (iso: string) =>
-  new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" });
+  new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" });
 
 const MEANING: Record<string, string> = {
   Open: "Received. The office has not picked it up yet.",

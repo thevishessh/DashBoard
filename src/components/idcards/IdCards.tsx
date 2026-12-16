@@ -6,7 +6,7 @@ type Load = { kind: "loading" } | { kind: "error"; message: string } | { kind: "
 
 const PAGE = 100;
 const n = (v: number) => v.toLocaleString("en-IN");
-const fmtTime = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const fmtTime = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 // One hue, light to dark, in the order a card moves: grey (not printed yet), light cobalt (printed), cobalt (delivered).
 // Same tokens as the verification meter, so "done" reads the same everywhere. Figures sit beside every bar (contrast relief).
