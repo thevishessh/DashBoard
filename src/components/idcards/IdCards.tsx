@@ -8,6 +8,30 @@ const PAGE = 100;
 const n = (v: number) => v.toLocaleString("en-IN");
 const fmtTime = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
+// One hue, light to dark, in the order a card moves: grey (not printed yet), light cobalt (printed), cobalt (delivered).
+// Same tokens as the verification meter, so "done" reads the same everywhere. Figures sit beside every bar (contrast relief).
+const STAGE_PARTS = [
+  { key: "delivered", label: "Delivered to department", color: "var(--color-status-verified)" },
+  { key: "printed", label: "Printed, not delivered", color: "var(--color-status-pending)" },
+  { key: "notPrinted", label: "Not printed", color: "var(--color-status-not-verified)" },
+] as const;
+type StageCounts = Record<(typeof STAGE_PARTS)[number]["key"], number>;
+
+/** The three stages as one stacked bar; width is the share of `scale` (1 = full width). Segments carry their own tooltip. */
+function StageBar({ c, scale = 1, thick = false, name }: { c: StageCounts; scale?: number; thick?: boolean; name: string }) {
+  const total = c.delivered + c.printed + c.notPrinted;
+  const label = `${name}: ` + STAGE_PARTS.map((p) => `${p.label} ${n(c[p.key])}`).join(", ");
+  return (
+    <div role="img" aria-label={label} className={`flex gap-[2px] overflow-hidden rounded-[4px] ${thick ? "h-6" : "h-3"}`} style={{ width: `${Math.max(scale * 100, total ? 1 : 0)}%` }}>
+      {STAGE_PARTS.map((p) =>
+        c[p.key] > 0 ? (
+          <span key={p.key} title={`${name}, ${p.label}: ${n(c[p.key])} of ${n(total)} (${Math.round((c[p.key] / total) * 100)}%)`} style={{ flexGrow: c[p.key], flexBasis: 0, minWidth: 2, backgroundColor: p.color }} />
+        ) : null,
+      )}
+    </div>
+  );
+}
+
 function download(cards: IdCard[]) {
   const blob = new Blob(["﻿" + cardsCsv(cards)], { type: "text/csv;charset=utf-8" }); // BOM: Excel reads UTF-8 names
   const url = URL.createObjectURL(blob);
@@ -42,6 +66,7 @@ export default function IdCards() {
   const counts = useMemo(() => countCards(cards), [cards]);
   const programmes = useMemo(() => byProgramme(cards), [cards]);
   const shown = useMemo(() => filterCards(cards, filters), [cards, filters]);
+  const maxTotal = useMemo(() => Math.max(1, ...programmes.map((p) => p.total)), [programmes]);
   const set = (k: keyof CardFilters, v: string) => {
     setFilters((f) => ({ ...f, [k]: v }));
     setLimit(PAGE);
@@ -105,19 +130,30 @@ export default function IdCards() {
             );
           })}
         </ul>
+        <div className="mt-6">
+          <StageBar c={counts} thick name="All cards" />
+          <ul aria-label="Legend" className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-2">
+            {STAGE_PARTS.map((p) => (
+              <li key={p.key} className="flex items-center gap-2">
+                <span aria-hidden="true" className="inline-block size-3 rounded-[3px]" style={{ backgroundColor: p.color }} />
+                {p.label} <span className="tabular-nums text-ink">{n(counts[p.key])}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
 
       <section aria-labelledby="prog-head" className="min-w-0">
         <h2 id="prog-head" className="text-section">
           By programme
         </h2>
-        <p className="mt-1 text-sm text-muted">Most cards still to print first. Choose a programme to see its students.</p>
+        <p className="mt-1 text-sm text-muted">Most cards still to print first. Bars are drawn to one scale, so a longer bar is a bigger programme. Choose a programme to see its students.</p>
         <div className="mt-3 max-h-[420px] overflow-auto">
-          <table className="w-full min-w-[560px] border-collapse text-sm">
+          <table className="w-full min-w-[760px] border-collapse text-sm">
             <thead className="sticky top-0 bg-paper text-xs text-muted">
               <tr className="border-b border-rule">
-                {["Programme", "Not printed", "Printed", "Delivered", "Total"].map((h, i) => (
-                  <th key={h} scope="col" className={`whitespace-nowrap py-2 pr-4 font-medium ${i ? "text-right" : "text-left"}`}>
+                {["Programme", "Not printed", "Printed", "Delivered", "Total", "Cards"].map((h, i) => (
+                  <th key={h} scope="col" className={`whitespace-nowrap py-2 pr-4 font-medium ${i && i < 5 ? "text-right" : "text-left"} ${i === 5 ? "w-[32%] min-w-[180px]" : ""}`}>
                     {h}
                   </th>
                 ))}
@@ -135,6 +171,9 @@ export default function IdCards() {
                   <td className="py-2 pr-4 text-right tabular-nums text-ink-2">{n(p.printed)}</td>
                   <td className="py-2 pr-4 text-right tabular-nums text-ink-2">{n(p.delivered)}</td>
                   <td className="py-2 pr-4 text-right tabular-nums text-ink-2">{n(p.total)}</td>
+                  <td className="py-2 pr-4 align-middle">
+                    <StageBar c={p} scale={p.total / maxTotal} name={p.programme} />
+                  </td>
                 </tr>
               ))}
             </tbody>
