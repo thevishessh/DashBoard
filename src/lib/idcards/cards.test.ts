@@ -10,6 +10,8 @@ describe("stageOf", () => {
     expect(stageOf(card({ printing: "Not Printed" }))).toBe("Not printed");
     expect(stageOf(card({ printing: "" }))).toBe("Not printed");
     expect(stageOf(card({ printing: "Printed", delivered: "yes " }))).toBe("Delivered");
+    expect(stageOf(card({ printing: "Printed", delivered: "Printed" }))).toBe("Delivered");
+    expect(stageOf(card({ printing: "Printed", delivered: "LEFT" }))).toBe("Printed");
   });
 });
 

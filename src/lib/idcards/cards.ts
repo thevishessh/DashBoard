@@ -16,7 +16,8 @@ const clean = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
 
 /** Delivered (to the department) wins; then printed; anything else counts as not printed yet. */
 export function stageOf(c: Pick<IdCard, "printing" | "delivered">): CardStage {
-  if (/^y/.test(clean(c.delivered))) return "Delivered";
+  // The office writes "YES" or "Printed" in the delivered column; both mean delivered.
+  if (/^(y|printed)/.test(clean(c.delivered))) return "Delivered";
   return clean(c.printing).startsWith("printed") ? "Printed" : "Not printed";
 }
 
