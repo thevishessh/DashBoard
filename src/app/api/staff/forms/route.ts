@@ -7,6 +7,21 @@ export const maxDuration = 60;
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
+// The Google script takes 3-4 s to list submissions; share one answer for a minute across staff on this
+// server instance. A save clears it, so a checked document shows at once.
+const LIST_TTL_MS = 60_000;
+const store = globalThis as unknown as { __formsList?: { at: number; list: ReturnType<typeof listSubmissions> } };
+function cachedList() {
+  const hit = store.__formsList;
+  if (hit && Date.now() - hit.at < LIST_TTL_MS) return hit.list;
+  const list = listSubmissions();
+  store.__formsList = { at: Date.now(), list };
+  list.catch(() => {
+    if (store.__formsList?.list === list) store.__formsList = undefined;
+  });
+  return list;
+}
+
 function fail(e: unknown) {
   if (e instanceof ScriptError) return NextResponse.json({ error: e.message }, { status: e.fromScript ? 400 : 502 });
   console.error("form script call failed", e);
@@ -26,7 +41,7 @@ export async function GET(req: NextRequest) {
   const uid = req.nextUrl.searchParams.get("uid")?.trim();
   try {
     if (uid) return NextResponse.json({ student: await getSubmission(uid) }, { headers: NO_STORE });
-    return NextResponse.json({ students: await listSubmissions() }, { headers: NO_STORE });
+    return NextResponse.json({ students: await cachedList() }, { headers: NO_STORE });
   } catch (e) {
     return fail(e);
   }
@@ -50,7 +65,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Choose Verified or Rejected for a document." }, { status: 400 });
   if (!input.staff) return NextResponse.json({ error: "Enter your name at the top first." }, { status: 400 });
   try {
-    return NextResponse.json(await saveCheck(input), { headers: NO_STORE });
+    const saved = await saveCheck(input);
+    store.__formsList = undefined;
+    return NextResponse.json(saved, { headers: NO_STORE });
   } catch (e) {
     return fail(e);
   }

@@ -30,9 +30,12 @@ async function getJson(url: string, init?: RequestInit) {
   }
 }
 
+// Last list seen, kept while the dashboard is open: reopening the module shows it at once and refreshes quietly.
+let lastList: SubmissionSummary[] | null = null;
+
 export default function FormSubmissions() {
   const [staff, setStaff] = useState("");
-  const [list, setList] = useState<Load<SubmissionSummary[]>>({ kind: "loading" });
+  const [list, setList] = useState<Load<SubmissionSummary[]>>(() => (lastList ? { kind: "ready", data: lastList } : { kind: "loading" }));
   const [student, setStudent] = useState<Load<SubmissionDetail>>({ kind: "idle" });
   const [uid, setUid] = useState("");
   const [filters, setFilters] = useState<SubmissionFilters>({});
@@ -51,9 +54,11 @@ export default function FormSubmissions() {
   };
 
   const fetchList = useCallback(async () => {
-    setList({ kind: "loading" });
+    if (!lastList) setList({ kind: "loading" });
     const r = await getJson("/api/staff/forms");
-    setList(r.ok ? { kind: "ready", data: r.body.students } : { kind: "error", message: r.message });
+    if (r.ok) lastList = r.body.students;
+    // A failed quiet refresh keeps the list on screen.
+    if (r.ok || !lastList) setList(r.ok ? { kind: "ready", data: r.body.students } : { kind: "error", message: r.message });
   }, []);
   useEffect(() => {
     fetchList();
@@ -73,11 +78,12 @@ export default function FormSubmissions() {
   const onChecked = (s: SubmissionDetail) => {
     setStudent({ kind: "ready", data: s });
     const live = s.documents.filter((d) => d.status !== "Not applicable");
-    setList((l) =>
-      l.kind === "ready"
-        ? { kind: "ready", data: l.data.map((r) => (r.uid === s.uid ? { ...r, status: s.status, verified: live.filter((d) => d.status === "Verified").length, applicable: live.length } : r)) }
-        : l,
-    );
+    setList((l) => {
+      if (l.kind !== "ready") return l;
+      const data = l.data.map((r) => (r.uid === s.uid ? { ...r, status: s.status, verified: live.filter((d) => d.status === "Verified").length, applicable: live.length } : r));
+      lastList = data;
+      return { kind: "ready", data };
+    });
   };
 
   const rows = list.kind === "ready" ? list.data : [];
