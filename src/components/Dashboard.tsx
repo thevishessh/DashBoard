@@ -104,12 +104,12 @@ export default function Dashboard({
   };
 
   return (
-    <div className="lg:flex">
+    <div className="min-h-dvh gap-[14px] p-2.5 sm:p-[14px] lg:flex">
       <LiveUpdates since={audit.loadedAt} />
       <Sidebar active={view} onSelect={setView} canSignOut={canSignOut} />
 
-      <main className="min-w-0 flex-1">
-        <div className="mx-auto max-w-[var(--container)] px-5 pt-6 pb-16 md:px-10 md:pt-8">
+      <main className="mt-2.5 min-w-0 flex-1 rounded-[22px] bg-paper sm:mt-[14px] lg:mt-0 lg:rounded-[26px]">
+        <div className="mx-auto max-w-[var(--container)] px-4 pt-6 pb-16 md:px-[22px] md:pt-7">
           {view === "overview" && (
             <>
               <header>

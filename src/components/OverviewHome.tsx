@@ -18,9 +18,49 @@ export default function OverviewHome({
   onOpen: (view: "verification" | "complaints", status?: string) => void;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-8">
+    <div className="grid grid-cols-1 gap-4">
+      <StatCards students={students} onOpen={onOpen} />
       <VerificationPanel students={students} onOpen={onOpen} />
       <ComplaintsPanel onOpen={onOpen} />
+    </div>
+  );
+}
+
+/** The four headline counts as cards; the total sits on the green hero card. Each arrow opens the verification module. */
+function StatCards({ students, onOpen }: { students: StudentRow[]; onOpen: (v: "verification") => void }) {
+  const k = useMemo(() => kpis(students), [students]);
+  const week = useMemo(() => weeklyVerified(students), [students]);
+  const cards = [
+    { kpi: "Total", title: "Total students", value: k.total, note: `${k.percent.Verified}% verified so far`, hero: true },
+    { kpi: "Verified", title: STATUS_LABELS.Verified, value: k.counts.Verified, note: `${week.thisWeek} this week, ${week.lastWeek} last week` },
+    { kpi: "Pending", title: STATUS_LABELS.Pending, value: k.counts.Pending, note: "Documents in, check not finished" },
+    { kpi: "Not Verified", title: STATUS_LABELS["Not Verified"], value: k.counts["Not Verified"], note: "Not checked yet" },
+  ];
+  return (
+    <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
+      {cards.map((c) => (
+        <article key={c.kpi} className={`panel lift flex min-h-[150px] min-w-0 flex-col p-[18px] sm:p-5 xl:min-h-[164px] ${c.hero ? "panel--hero" : ""}`}>
+          <div className="flex items-start justify-between gap-2.5">
+            <h2 className="text-[14.5px] font-medium tracking-[-0.015em] sm:text-[16.5px]">{c.title}</h2>
+            <button
+              type="button"
+              onClick={() => onOpen("verification")}
+              aria-label={`Open document verification from ${c.title}`}
+              className={`grid size-[30px] shrink-0 place-items-center rounded-full transition-transform duration-300 hover:rotate-45 sm:size-[38px] ${
+                c.hero ? "bg-accent-ink text-accent-deep" : "shadow-[inset_0_0_0_1.5px_currentColor]"
+              }`}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 sm:size-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                <path d="M7 17 17 7M7 7h10v10" />
+              </svg>
+            </button>
+          </div>
+          <p className="mt-auto mb-2 pt-3 text-[40px] font-semibold leading-none tracking-[-0.04em] tabular-nums sm:text-[48px]" data-kpi={c.kpi}>
+            <span className="kpi-value">{c.value.toLocaleString("en-IN")}</span>
+          </p>
+          <p className={`text-[11.5px] sm:text-[13px] ${c.hero ? "text-accent-wash" : "text-muted"}`}>{c.note}</p>
+        </article>
+      ))}
     </div>
   );
 }
@@ -52,7 +92,6 @@ function Figure({ value, label, kpi }: { value: number; label: string; kpi?: str
 
 function VerificationPanel({ students, onOpen }: { students: StudentRow[]; onOpen: (v: "verification", s?: string) => void }) {
   const k = useMemo(() => kpis(students), [students]);
-  const week = useMemo(() => weeklyVerified(students), [students]);
   const mostPending = useMemo(
     () =>
       bySchool(students)
@@ -74,25 +113,10 @@ function VerificationPanel({ students, onOpen }: { students: StudentRow[]; onOpe
     >
       <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12">
       <div className="min-w-0">
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-1">
-        <p className="font-display text-[4.5rem] font-semibold leading-[0.9] tracking-[-0.035em] tabular-nums text-ink" data-kpi="Verified">
-          <span className="kpi-value">{k.counts.Verified.toLocaleString("en-IN")}</span>
-        </p>
-        <p className="pb-1 text-ink-2">
-          verified of <b className="font-medium tabular-nums text-ink" data-kpi="Total"><span className="kpi-value">{k.total.toLocaleString("en-IN")}</span></b> students,{" "}
-          <span className="tabular-nums">{k.percent.Verified}%</span>
-        </p>
-      </div>
-      <p className="mt-2 text-sm text-ink-2" data-week={week.thisWeek}>
-        <b className="font-medium text-ink">{week.thisWeek}</b> newly verified this week (last week {week.lastWeek})
-      </p>
-      <div className="mt-5">
+      <div>
         <StatusBar counts={k.counts} total={k.total} thick />
       </div>
-
       <dl className="mt-6 grid grid-cols-3 gap-4 border-t border-rule pt-5">
-        <Figure value={k.counts.Pending} label={STATUS_LABELS.Pending} kpi="Pending" />
-        <Figure value={k.counts["Not Verified"]} label={STATUS_LABELS["Not Verified"]} kpi="Not Verified" />
         <Figure value={k.counts.Unknown + k.counts.Blank} label="Needs review" kpi="Needs review" />
       </dl>
       </div>
