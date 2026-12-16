@@ -6,9 +6,9 @@ import { bySchool, kpis, weeklyVerified } from "@/lib/metrics";
 import type { RequestRow } from "@/lib/requests/repo";
 import { complaintStats } from "@/lib/requests/inbox";
 import { byProgramme, countCards, type IdCard } from "@/lib/idcards/cards";
-import CountUp from "./CountUp";
-import { STAGE_PARTS, StageBar } from "./idcards/IdCards";
-import StatusBar from "./StatusBar";
+import CountUp from "@/components/ui/CountUp";
+import { STAGE_PARTS, StageBar } from "@/components/idcards/IdCards";
+import StatusBar from "@/components/ui/StatusBar";
 
 type Load = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; rows: RequestRow[] };
 type CardLoad = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; cards: IdCard[] };

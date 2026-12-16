@@ -17,3 +17,7 @@ apps-script-live.gs
 
 # Uploaded documents when running without Vercel Blob (local testing only)
 .uploads
+
+# This computer only: the workbook, the dashboard password and old Apps Script copies with tokens
+/data/
+/private/

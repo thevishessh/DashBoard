@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import CountUp from "../CountUp";
+import CountUp from "@/components/ui/CountUp";
 import { byProgramme, cardsCsv, countCards, CARD_STAGES, filterCards, stageOf, type CardFilters, type CardStage, type IdCard } from "@/lib/idcards/cards";
 
 type Load = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; cards: IdCard[]; syncedAt: string | null };

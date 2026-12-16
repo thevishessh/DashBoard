@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { verifiedRate, type GroupRow } from "@/lib/metrics";
-import StatusBar from "./StatusBar";
+import StatusBar from "@/components/ui/StatusBar";
 
 type SortKey = "group" | "total" | "Verified" | "Pending" | "Not Verified" | "review" | "rate";
 

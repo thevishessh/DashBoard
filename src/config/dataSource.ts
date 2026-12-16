@@ -1,5 +1,5 @@
 // The ONE switch for where student data comes from.
-//   xlsx      read the workbook in this folder (local use)
+//   xlsx      read the workbook in data/ (local use)
 //   postgres  read the students imported into the database (online deployment; the workbook is never uploaded)
 //   drive     the .xlsx in Google Drive that the office edits in Sheets (needs DRIVE_FILE_ID and GOOGLE_SERVICE_ACCOUNT_JSON)
 //   gsheet    a native Google Sheet (not wired yet)
@@ -12,7 +12,7 @@ export const DATA_SOURCE: DataSourceKind =
   (process.env.DATA_SOURCE as DataSourceKind | undefined) ?? "xlsx";
 
 export const XLSX_CONFIG = {
-  filePath: process.env.XLSX_PATH ?? path.join(process.cwd(), "Verification Student 2026.xlsx"),
+  filePath: process.env.XLSX_PATH ?? path.join(process.cwd(), "data", "Verification Student 2026.xlsx"),
 };
 
 export const GSHEET_CONFIG = {

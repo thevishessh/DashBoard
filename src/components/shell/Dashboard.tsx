@@ -17,21 +17,21 @@ import {
   type Filters,
 } from "@/lib/metrics";
 import { toQuery, type VerificationTab } from "@/lib/urlState";
-import ComplaintsInbox from "./requests/ComplaintsInbox";
-import DailyProgress from "./DailyProgress";
-import DataQualityNote from "./DataQualityNote";
-import PendingDocuments from "./PendingDocuments";
-import QueueDesk from "./queue/QueueDesk";
-import FormSubmissions from "./forms/FormSubmissions";
-import IdCards from "./idcards/IdCards";
-import FilterBar from "./FilterBar";
-import OverviewHome from "./OverviewHome";
-import LiveUpdates from "./LiveUpdates";
-import Sidebar from "./Sidebar";
-import SyncNowButton from "./SyncNowButton";
-import StatusSummary from "./StatusSummary";
-import StudentTable, { downloadCsv } from "./StudentTable";
-import VerificationRegister from "./VerificationRegister";
+import ComplaintsInbox from "@/components/requests/ComplaintsInbox";
+import DailyProgress from "@/components/verification/DailyProgress";
+import DataQualityNote from "@/components/verification/DataQualityNote";
+import PendingDocuments from "@/components/verification/PendingDocuments";
+import QueueDesk from "@/components/queue/QueueDesk";
+import FormSubmissions from "@/components/forms/FormSubmissions";
+import IdCards from "@/components/idcards/IdCards";
+import FilterBar from "@/components/verification/FilterBar";
+import OverviewHome from "@/components/overview/OverviewHome";
+import LiveUpdates from "@/components/shell/LiveUpdates";
+import Sidebar from "@/components/shell/Sidebar";
+import SyncNowButton from "@/components/shell/SyncNowButton";
+import StatusSummary from "@/components/verification/StatusSummary";
+import StudentTable, { downloadCsv } from "@/components/verification/StudentTable";
+import VerificationRegister from "@/components/verification/VerificationRegister";
 
 const TITLES: Record<ModuleId, string> = {
   overview: "Overview",

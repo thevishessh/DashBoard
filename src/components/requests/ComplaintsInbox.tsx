@@ -2,7 +2,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { REQUEST_CATEGORIES, REQUEST_STATUSES, LIMITS, type RequestStatus } from "@/config/requests";
 import type { RequestEvent, RequestRow } from "@/lib/requests/repo";
-import CountUp from "../CountUp";
+import CountUp from "@/components/ui/CountUp";
 import { ageInDays, countByRequestStatus, filterInbox, type InboxFilters } from "@/lib/requests/inbox";
 
 type Load = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; rows: RequestRow[] };

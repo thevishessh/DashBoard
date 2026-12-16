@@ -1,8 +1,8 @@
 "use client";
 import { STATUS_BUCKETS, STATUS_COLORS, STATUS_LABELS, type StatusBucket } from "@/config/status";
 import type { Kpis } from "@/lib/metrics";
-import CountUp from "./CountUp";
-import StatusBar from "./StatusBar";
+import CountUp from "@/components/ui/CountUp";
+import StatusBar from "@/components/ui/StatusBar";
 
 /** The headline figure (verified of total) and the whole split as one bar; each key filters by its status. */
 export default function StatusSummary({

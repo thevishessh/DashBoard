@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import CountUp from "../CountUp";
+import CountUp from "@/components/ui/CountUp";
 import {
   OVERALL_STATUSES,
   countByOverall,

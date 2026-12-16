@@ -1,4 +1,4 @@
-import Dashboard from "@/components/Dashboard";
+import Dashboard from "@/components/shell/Dashboard";
 import { notFound } from "next/navigation";
 import { getStaff, passwordRequired } from "@/lib/auth/staff";
 import { loadData } from "@/lib/data";
