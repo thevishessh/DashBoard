@@ -2,13 +2,14 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { REQUEST_CATEGORIES, REQUEST_STATUSES, LIMITS, type RequestStatus } from "@/config/requests";
 import type { RequestEvent, RequestRow } from "@/lib/requests/repo";
+import CountUp from "../CountUp";
 import { ageInDays, countByRequestStatus, filterInbox, type InboxFilters } from "@/lib/requests/inbox";
 
 type Load = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; rows: RequestRow[] };
 
-const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short" });
 const fmtTime = (iso: string) =>
-  new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+  new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 
 export default function ComplaintsInbox({ initialStatus = "Open" }: { initialStatus?: RequestStatus | "" }) {
   const [load, setLoad] = useState<Load>({ kind: "loading" });
@@ -33,7 +34,7 @@ export default function ComplaintsInbox({ initialStatus = "Open" }: { initialSta
   const rows = load.kind === "ready" ? load.rows : [];
   const counts = useMemo(() => countByRequestStatus(rows), [rows]);
   const shown = useMemo(() => filterInbox(rows, filters), [rows, filters]);
-  const schools = useMemo(() => [...new Set(rows.map((r) => r.institute))].sort(), [rows]);
+  const schools = useMemo(() => [...new Set(rows.map((r) => r.institute).filter(Boolean))].sort(), [rows]);
   const set = (k: keyof InboxFilters, v: string) => {
     setOpenId(null);
     setFilters((f) => ({ ...f, [k]: v }));
@@ -61,8 +62,8 @@ export default function ComplaintsInbox({ initialStatus = "Open" }: { initialSta
                   className={`row-link -mx-2 rounded-input px-2 py-1 text-left ${on ? "bg-accent-soft" : ""}`}
                 >
                   <span className="block text-sm text-muted">{s}</span>
-                  <span className="block font-display text-[2.25rem] leading-none tracking-[-0.03em] tabular-nums" data-count={s}>
-                    {load.kind === "ready" ? counts[s].toLocaleString("en-IN") : "0"}
+                  <span className="block font-display text-[2.25rem] font-semibold leading-none tracking-[-0.03em] tabular-nums" data-count={s}>
+                    <CountUp value={load.kind === "ready" ? counts[s] : 0} />
                   </span>
                 </button>
               </li>
@@ -328,7 +329,7 @@ function RequestDetail({ row, onSaved }: { row: RequestRow; onSaved: (r: Request
         </div>
       </div>
 
-      <form onSubmit={save} className="min-w-0 space-y-4 rounded-card border border-rule bg-paper p-4">
+      <form onSubmit={save} className="min-w-0 space-y-4 panel p-4">
         <h4 className="text-sm font-medium text-ink">Update</h4>
         <label className="block text-xs text-muted">
           Status

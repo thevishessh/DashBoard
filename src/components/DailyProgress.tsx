@@ -1,12 +1,12 @@
 "use client";
 import { useMemo, useState } from "react";
-import { dailyActivity, staffActivity, staffName, type StatusEvent } from "@/lib/activity";
+import { dailyActivity, staffActivity, staffName, withCheckDates, type StatusEvent } from "@/lib/activity";
 import type { StudentRow } from "@/lib/data/types";
 import { addDays, istToday, weeklyVerified } from "@/lib/metrics";
 
 const DAYS = 30;
 const fmt = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
-const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 const SEGMENTS = [
   { key: "verified", label: "Verified", color: "var(--color-status-verified)" },
@@ -22,8 +22,9 @@ const RANGES = [
 
 /** The office's daily work: files checked per day by outcome, and who changed how many statuses. */
 export default function DailyProgress({ rows, events }: { rows: StudentRow[]; events: StatusEvent[] }) {
-  const days = useMemo(() => dailyActivity(rows, DAYS), [rows]);
-  const week = useMemo(() => weeklyVerified(rows), [rows]);
+  const dated = useMemo(() => withCheckDates(rows, events), [rows, events]);
+  const days = useMemo(() => dailyActivity(dated, DAYS), [dated]);
+  const week = useMemo(() => weeklyVerified(dated), [dated]);
   const [range, setRange] = useState<(typeof RANGES)[number]["id"]>("today");
   const uids = useMemo(() => new Set(rows.map((r) => r.uid)), [rows]);
   const from = addDays(istToday(), -RANGES.find((r) => r.id === range)!.days);
@@ -46,17 +47,17 @@ export default function DailyProgress({ rows, events }: { rows: StudentRow[]; ev
         <dl className="mt-4 flex flex-wrap gap-x-10 gap-y-3">
           <div>
             <dt className="text-sm text-muted">Verified this week</dt>
-            <dd className="font-display text-[2rem] leading-none tracking-[-0.02em]" data-progress="week">
+            <dd className="font-display text-[2rem] font-semibold leading-none tracking-[-0.02em]" data-progress="week">
               {week.thisWeek}
             </dd>
           </div>
           <div>
             <dt className="text-sm text-muted">Pending this week</dt>
-            <dd className="font-display text-[2rem] leading-none tracking-[-0.02em]">{week7.p}</dd>
+            <dd className="font-display text-[2rem] font-semibold leading-none tracking-[-0.02em]">{week7.p}</dd>
           </div>
           <div>
             <dt className="text-sm text-muted">Checked this week</dt>
-            <dd className="font-display text-[2rem] leading-none tracking-[-0.02em] text-ink-2">{week7.v + week7.p + week7.n}</dd>
+            <dd className="font-display text-[2rem] font-semibold leading-none tracking-[-0.02em] text-ink-2">{week7.v + week7.p + week7.n}</dd>
           </div>
           <div className="self-end pb-1 text-sm text-ink-2">Verified last week: {week.lastWeek}</div>
         </dl>

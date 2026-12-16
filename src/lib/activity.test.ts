@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dailyActivity, istDate, staffActivity, staffName, type StatusEvent } from "./activity";
+import { dailyActivity, withCheckDates, istDate, staffActivity, staffName, type StatusEvent } from "./activity";
 import type { StudentRow } from "./data/types";
 
 let n = 0;
@@ -54,5 +54,18 @@ describe("staffActivity", () => {
   it("uses the India date and shows the name part of an email", () => {
     expect(istDate("2026-11-25T20:00:00Z")).toBe("2026-11-26");
     expect(staffName("osd.registrar@culko.in")).toBe("osd.registrar");
+  });
+});
+
+describe("withCheckDates", () => {
+  const ev = (uid: string, at: string): StatusEvent => ({ uid, from: "Not Verified", to: "Verified", actor: "a@culko.in", source: "live edit", at });
+  const row = (uid: string, verifiedOn: string) => ({ uid, verifiedOn, rawStatus: "Verified" }) as StudentRow;
+  it("uses the latest status change when the sheet date is missing or older", () => {
+    const out = withCheckDates([row("A", ""), row("B", "2026-12-01"), row("C", "2026-12-06"), row("D", "")], [
+      ev("A", "2026-12-05T06:00:00Z"),
+      ev("B", "2026-12-04T20:00:00Z"), // 5 Dec in India
+      ev("C", "2026-12-05T06:00:00Z"),
+    ]);
+    expect(out.map((r) => r.verifiedOn)).toEqual(["2026-12-05", "2026-12-05", "2026-12-06", ""]);
   });
 });

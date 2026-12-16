@@ -58,7 +58,7 @@ export default function QueueDesk() {
 
   return (
     <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
-      <section aria-labelledby="desk-head" aria-live="polite" className="min-w-0 rounded-card border border-rule bg-paper p-5 md:p-6">
+      <section aria-labelledby="desk-head" aria-live="polite" className="min-w-0 panel p-5 md:p-6">
         <h2 id="desk-head" className="text-section">At the desk</h2>
         {error && <p role="alert" className="mt-3 rounded-input border border-error/40 bg-paper-2 px-3 py-2 text-sm text-error">{error}</p>}
         {!c ? (
@@ -67,7 +67,7 @@ export default function QueueDesk() {
           <>
             <p className="mt-3 flex items-baseline gap-3">
               <span className="text-sm text-muted">Token</span>
-              <span className="font-display text-[3.5rem] leading-none tabular-nums">{c.token}</span>
+              <span className="font-display text-[3.5rem] font-semibold leading-none tabular-nums">{c.token}</span>
             </p>
             <dl className="mt-5 grid grid-cols-[9rem_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
               <dt className="text-muted">Name</dt><dd className="font-medium">{c.name || "Not in the list"}</dd>
@@ -79,7 +79,7 @@ export default function QueueDesk() {
               {c.pendingDocs && (<><dt className="text-muted">Pending in sheet</dt><dd>{c.pendingDocs}</dd></>)}
             </dl>
             <h3 className="mt-6 text-sm font-medium">Documents the student ticked</h3>
-            <ul className="mt-2 divide-y divide-rule rounded-card border border-rule text-sm">
+            <ul className="mt-2 divide-y divide-rule border-y border-rule text-sm">
               {DOCUMENTS.map((doc) => {
                 const has = c.docs.includes(doc.id);
                 return (
@@ -105,15 +105,15 @@ export default function QueueDesk() {
       </section>
 
       <aside className="space-y-6">
-        <section className="rounded-card border border-rule bg-paper p-5">
+        <section className="panel p-5">
           <h2 className="text-section">Today</h2>
           <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
             {([["Waiting", d.waiting], ["Verified", d.verified], ["Absent", d.absent]] as const).map(([k, v]) => (
-              <div key={k}><dd className="font-display text-2xl tabular-nums">{v}</dd><dt className="text-xs text-muted">{k}</dt></div>
+              <div key={k}><dd className="font-display text-2xl font-semibold tabular-nums">{v}</dd><dt className="text-xs text-muted">{k}</dt></div>
             ))}
           </dl>
         </section>
-        <section className="rounded-card border border-rule bg-paper p-5">
+        <section className="panel p-5">
           <h2 className="text-section">Recently finished</h2>
           {d.recent.length === 0 ? (
             <p className="mt-2 text-sm text-muted">None yet today.</p>

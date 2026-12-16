@@ -3,7 +3,7 @@ import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import type { ModuleId } from "@/config/modules";
 import type { RequestStatus } from "@/config/requests";
 import type { StatusBucket } from "@/config/status";
-import type { StatusEvent } from "@/lib/activity";
+import { withCheckDates, type StatusEvent } from "@/lib/activity";
 import type { LoadAudit, StudentRow } from "@/lib/data/types";
 import {
   applyFilters,
@@ -22,7 +22,8 @@ import DailyProgress from "./DailyProgress";
 import DataQualityNote from "./DataQualityNote";
 import PendingDocuments from "./PendingDocuments";
 import QueueDesk from "./queue/QueueDesk";
-import UploadsReview from "./uploads/UploadsReview";
+import FormSubmissions from "./forms/FormSubmissions";
+import IdCards from "./idcards/IdCards";
 import FilterBar from "./FilterBar";
 import OverviewHome from "./OverviewHome";
 import LiveUpdates from "./LiveUpdates";
@@ -35,7 +36,7 @@ import VerificationRegister from "./VerificationRegister";
 const TITLES: Record<ModuleId, string> = {
   overview: "Overview",
   verification: "Document verification",
-  uploads: "Online verification",
+  forms: "Form submissions",
   queue: "Verification queue",
   complaints: "Complaints and requests",
   "id-cards": "ID cards",
@@ -87,6 +88,7 @@ export default function Dashboard({
   const fees = useMemo(() => byFeeStatus(filtered), [filtered]);
   const residence = useMemo(() => groupByStatus(filtered, "residence"), [filtered]);
   const unknown = useMemo(() => unrecognisedWords(rows), [rows]);
+  const datedRows = useMemo(() => withCheckDates(rows, events), [rows, events]);
 
   // The register drills down: schools, then the chosen school's programs.
   const drill = filters.institute ? "program" : "institute";
@@ -95,19 +97,19 @@ export default function Dashboard({
     [filtered, drill],
   );
 
-  const open = (v: "verification" | "complaints", status?: string) => {
+  const open = (v: "verification" | "complaints" | "id-cards", status?: string) => {
     if (v === "complaints") setInboxStatus((status as RequestStatus) ?? "Open");
     setView(v);
     window.scrollTo({ top: 0 });
   };
 
   return (
-    <div className="lg:flex">
+    <div className="min-h-dvh gap-[14px] p-2.5 sm:p-[14px] lg:flex">
       <LiveUpdates since={audit.loadedAt} />
       <Sidebar active={view} onSelect={setView} canSignOut={canSignOut} />
 
-      <main className="min-w-0 flex-1">
-        <div className="mx-auto max-w-[var(--container)] px-5 pt-6 pb-16 md:px-10 md:pt-8">
+      <main className="mt-2.5 min-w-0 flex-1 rounded-[22px] bg-paper sm:mt-[14px] lg:mt-0 lg:rounded-[26px]">
+        <div className="mx-auto max-w-[var(--container)] px-4 pt-6 pb-16 md:px-[22px] md:pt-7">
           {view === "overview" && (
             <>
               <header>
@@ -118,29 +120,36 @@ export default function Dashboard({
                 </div>
               </header>
               <div className="mt-8">
-                <OverviewHome students={rows} onOpen={open} />
+                <OverviewHome students={datedRows} onOpen={open} />
               </div>
             </>
           )}
 
-          {view === "uploads" && (
+          {view === "forms" && (
             <>
               <header className="flex flex-wrap items-end gap-x-6 gap-y-3">
                 <div className="min-w-0">
-                  <h1>Online verification</h1>
-                  <p className="mt-1 text-sm text-muted">Documents students uploaded, pre-checked by AI. Approve or send back with a reason.</p>
+                  <h1>Form submissions</h1>
+                  <p className="mt-1 text-sm text-muted">Documents students uploaded through the Google Form. Verify or reject each one.</p>
                 </div>
-                <div className="ml-auto flex flex-wrap gap-2">
-                  <a href="/upload" target="_blank" rel="noopener" className="btn btn--quiet border border-rule">
-                    Open student upload page
-                  </a>
-                  <a href="/qr?for=upload" className="btn btn--primary">
-                    QR poster
-                  </a>
-                </div>
+                <a href="/qr?for=form" className="btn btn--primary ml-auto">
+                  QR poster
+                </a>
               </header>
               <div className="mt-8">
-                <UploadsReview />
+                <FormSubmissions />
+              </div>
+            </>
+          )}
+
+          {view === "id-cards" && (
+            <>
+              <header className="min-w-0">
+                <h1>ID cards</h1>
+                <p className="mt-1 text-sm text-muted">Printing and delivery of student ID cards, from the ID card Sheet. Updates every 5 minutes.</p>
+              </header>
+              <div className="mt-8">
+                <IdCards />
               </div>
             </>
           )}
@@ -196,9 +205,18 @@ export default function Dashboard({
                     <SyncNowButton lastSync={audit.loadedAt} canSync={canSync} />
                   </div>
                 </div>
-                <button type="button" className="btn btn--primary ml-auto" onClick={() => downloadCsv(filtered)} disabled={filtered.length === 0}>
-                  Export CSV
-                </button>
+                <div className="ml-auto flex flex-wrap gap-2">
+                  <a
+                    href={`/api/staff/report${filters.institute ? `?school=${encodeURIComponent(filters.institute)}` : ""}`}
+                    className="btn btn--quiet border border-rule"
+                    data-report={filters.institute || "all"}
+                  >
+                    {filters.institute ? "Download school report" : "Download report"}
+                  </a>
+                  <button type="button" className="btn btn--primary" onClick={() => downloadCsv(filtered)} disabled={filtered.length === 0}>
+                    Export CSV
+                  </button>
+                </div>
               </header>
 
               <div role="tablist" aria-label="Document verification" className="mt-6 flex gap-1 border-b border-rule">

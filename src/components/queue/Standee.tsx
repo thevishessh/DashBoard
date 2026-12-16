@@ -39,8 +39,8 @@ export default function Standee() {
 
   return (
     <main onClick={enable} className="flex min-h-dvh cursor-pointer flex-col items-center justify-center bg-ink px-6 text-center text-paper">
-      <p className="text-[4vh] font-medium tracking-[0.06em] opacity-80">DOCUMENT VERIFICATION · NOW SERVING</p>
-      <p className="font-display text-[38vh] leading-none tabular-nums">{s?.current ?? "–"}</p>
+      <p className="font-display text-[4vh] font-medium opacity-80">Document verification: now serving</p>
+      <p className="font-display text-[38vh] font-semibold leading-none tabular-nums">{s?.current ?? "–"}</p>
       <p className="text-[4vh]">{s?.current ? "Please go inside" : "No one waiting"}</p>
       {s && s.queue.length > 0 && (
         <p className="mt-[5vh] text-[3.2vh] opacity-90">

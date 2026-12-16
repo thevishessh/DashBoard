@@ -1,6 +1,7 @@
 import "server-only";
 import { queueDay, type QueueStatus } from "@/config/queue";
 import { getSql } from "@/lib/db/client";
+import { NETWORK_LIMITS } from "@/lib/network";
 import type { QueueEntry } from "./validate";
 
 const isUniqueViolation = (e: unknown) => (e as { code?: string })?.code === "23505";
@@ -17,20 +18,41 @@ async function callNext(day: string) {
   }
 }
 
-type TakeResult = { ok: true; token: number; day: string; existing: boolean } | { ok: false; reason: "not_in_list" };
+type TakeResult =
+  | { ok: true; token: number; day: string; existing: boolean }
+  | { ok: false; reason: "not_in_list" | "held_by_other_phone" | "too_many_network" };
 
-/** Gives the student a token, or the one they already hold today. Only students in the verification list. */
-export async function takeToken(e: QueueEntry): Promise<TakeResult> {
+/**
+ * Gives the student a token, or the one they already hold today. Only students in the verification list.
+ * A held token is returned only to the phone that took it, and each network may take only a few per 10 minutes,
+ * so nobody can fill the queue with other students' UIDs.
+ */
+export async function takeToken(e: QueueEntry, ipHash = ""): Promise<TakeResult> {
   const sql = getSql();
   const day = queueDay();
   const [student] = await sql`SELECT 1 FROM students WHERE uid = ${e.uid}`;
   if (!student) return { ok: false, reason: "not_in_list" };
 
+  const held = async () => {
+    const [h] = await sql`
+      SELECT token, phone FROM queue_tokens WHERE day = ${day}::date AND uid = ${e.uid} AND status IN ('waiting', 'serving')`;
+    if (!h) return null;
+    return h.phone === e.phone ? ({ ok: true, token: Number(h.token), day, existing: true } as const) : ({ ok: false, reason: "held_by_other_phone" } as const);
+  };
+  const already = await held();
+  if (already) return already;
+
+  if (ipHash) {
+    const [c] = await sql`
+      SELECT count(*)::int AS n FROM queue_tokens WHERE ip_hash = ${ipHash} AND created_at > now() - interval '10 minutes'`;
+    if (c.n >= NETWORK_LIMITS.queueTokensPer10Min) return { ok: false, reason: "too_many_network" };
+  }
+
   // A clash on the next number (two students at once) is retried; a clash on the UID means they already have one.
   for (let attempt = 0; attempt < 5; attempt++) {
     const [row] = await sql`
-      INSERT INTO queue_tokens (day, token, uid, phone, docs)
-      SELECT ${day}::date, coalesce(max(token), 0) + 1, ${e.uid}, ${e.phone}, ${e.docs}::text[]
+      INSERT INTO queue_tokens (day, token, uid, phone, docs, ip_hash)
+      SELECT ${day}::date, coalesce(max(token), 0) + 1, ${e.uid}, ${e.phone}, ${e.docs}::text[], ${ipHash}
       FROM queue_tokens WHERE day = ${day}::date
       ON CONFLICT DO NOTHING
       RETURNING token`;
@@ -38,9 +60,8 @@ export async function takeToken(e: QueueEntry): Promise<TakeResult> {
       await callNext(day);
       return { ok: true, token: Number(row.token), day, existing: false };
     }
-    const [held] = await sql`
-      SELECT token FROM queue_tokens WHERE day = ${day}::date AND uid = ${e.uid} AND status IN ('waiting', 'serving')`;
-    if (held) return { ok: true, token: Number(held.token), day, existing: true };
+    const raced = await held();
+    if (raced) return raced;
   }
   throw new Error("Could not assign a token after 5 attempts");
 }

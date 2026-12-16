@@ -101,7 +101,18 @@ CREATE TABLE IF NOT EXISTS queue_tokens (
 -- At most one active token per student, and at most one student at the desk, per day.
 CREATE UNIQUE INDEX IF NOT EXISTS queue_tokens_active_uid ON queue_tokens (day, uid) WHERE status IN ('waiting', 'serving');
 CREATE UNIQUE INDEX IF NOT EXISTS queue_tokens_one_serving ON queue_tokens (day) WHERE status = 'serving';
+-- The hashed network a token was taken from, to limit bulk token-taking.
+ALTER TABLE queue_tokens ADD COLUMN IF NOT EXISTS ip_hash text NOT NULL DEFAULT '';
+CREATE INDEX IF NOT EXISTS queue_tokens_ip_idx ON queue_tokens (ip_hash, created_at DESC);
 
+-- Wrong dashboard passwords per hashed network, to stop password guessing. Rows older than a day are deleted.
+CREATE TABLE IF NOT EXISTS login_failures (
+  ip_hash text NOT NULL,
+  at      timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS login_failures_ip_idx ON login_failures (ip_hash, at DESC);
+
+-- No longer used (replaced by the Google Form, apps-script/form-verification); kept so old rows are not lost.
 -- Online document upload: one current file per student per document, reviewed by staff, pre-checked by AI.
 -- status: submitted -> approved | rejected. ai_status: pending | done | failed | off. ai holds what the AI read.
 CREATE TABLE IF NOT EXISTS doc_uploads (
@@ -129,4 +140,16 @@ CREATE TABLE IF NOT EXISTS upload_contacts (
   uid        text PRIMARY KEY,
   phone      text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- ID cards: a copy of the "Student ID Card Data 2026" Sheet (one tab per programme), replaced whole on every sync
+-- from apps-script/id-cards. A UID may appear in two tabs, so a card is one (programme, uid) row.
+CREATE TABLE IF NOT EXISTS id_cards (
+  programme text NOT NULL,
+  uid       text NOT NULL,
+  name      text NOT NULL DEFAULT '',
+  printing  text NOT NULL DEFAULT '',
+  delivered text NOT NULL DEFAULT '',
+  synced_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (programme, uid)
 );
