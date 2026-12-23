@@ -8,6 +8,7 @@ export type DocStatus = "Pending" | "Verified" | "Rejected" | "Missing" | "Not a
 export interface SubmissionSummary {
   uid: string;
   name: string;
+  /** One name per degree (courseName), not what the student typed. */
   course: string;
   level: string;
   submittedAt: string;

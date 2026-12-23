@@ -103,7 +103,11 @@ export default function FormSubmissions({ signedInAs = "" }: { signedInAs?: stri
   const rows = list.kind === "ready" ? list.data : [];
   const counts = useMemo(() => countByOverall(rows), [rows]);
   const shown = useMemo(() => sortSubmissions(filterSubmissions(rows, filters), filters.sort), [rows, filters]);
-  const courses = useMemo(() => [...new Set(rows.map((r) => r.course).filter(Boolean))].sort(), [rows]);
+  const courses = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const r of rows) n.set(r.course, (n.get(r.course) ?? 0) + 1);
+    return [...n].sort((a, b) => b[1] - a[1]);
+  }, [rows]);
   const set = (k: keyof SubmissionFilters, v: string) => {
     setLimit(PAGE);
     setFilters((f) => ({ ...f, [k]: v }));
@@ -193,8 +197,10 @@ export default function FormSubmissions({ signedInAs = "" }: { signedInAs?: stri
           Course
           <select className="control mt-1 block w-full truncate pl-2.5 pr-7" value={filters.course ?? ""} onChange={(e) => set("course", e.target.value)}>
             <option value="">All</option>
-            {courses.map((c) => (
-              <option key={c}>{c}</option>
+            {courses.map(([c, n]) => (
+              <option key={c} value={c}>
+                {c} ({n.toLocaleString("en-IN")})
+              </option>
             ))}
           </select>
         </label>
