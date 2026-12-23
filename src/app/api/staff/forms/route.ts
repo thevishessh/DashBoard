@@ -2,7 +2,7 @@ import { getCache } from "@vercel/functions";
 import { after, NextResponse, type NextRequest } from "next/server";
 import { getStaff, type Staff } from "@/lib/auth/staff";
 import { loadData } from "@/lib/data";
-import { courseName } from "@/lib/forms/course";
+import { courseOf } from "@/lib/forms/course";
 import { formScriptReady, getSubmission, listSubmissions, saveCheck, ScriptError } from "@/lib/forms/script";
 import { filterSubmissions, OVERALL_STATUSES, sortSubmissions, type SubmissionFilters, type SubmissionSummary } from "@/lib/forms/submissions";
 import { recordWork } from "@/lib/staff/repo";
@@ -16,7 +16,7 @@ const NO_STORE = { "Cache-Control": "no-store" };
 
 // The Google script takes 4-5 s to list submissions, so the last list is kept in Vercel's shared cache (all server
 // instances). The browser shows it at once and asks for ?fresh=1 when it is marked stale. Category never leaves here.
-const KEY = "forms-list-2"; // 2: one name per course
+const KEY = "forms-list-3"; // 3: course and branch
 const KEEP_S = 7 * 86_400;
 const STALE_MS = 60_000;
 const EXPORT_MAX_AGE_MS = 5 * 60_000;
@@ -34,7 +34,7 @@ async function freshList(): Promise<SavedList> {
   const [submissions, official] = await Promise.all([listSubmissions(), officialPrograms()]);
   const students = submissions as (SubmissionSummary & { category?: string })[];
   // The office's own list knows the course for sure; what the student typed is used only for a UID not on it.
-  const list = { at, students: students.map(({ category: _, ...r }) => ({ ...r, course: courseName(official.get(r.uid.trim().toUpperCase()) || r.course) })) };
+  const list = { at, students: students.map(({ category: _, ...r }) => ({ ...r, ...courseOf(official.get(r.uid.trim().toUpperCase()), r.course) })) };
   await getCache().set(KEY, list, { ttl: KEEP_S }).catch((e) => console.error("forms list not saved", e));
   return list;
 }

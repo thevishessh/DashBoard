@@ -6,6 +6,7 @@ import { bySchool, dailyVerified, kpis, missingDocuments, verifiedRate, weeklyVe
 import type { RequestRow } from "@/lib/requests/repo";
 import { complaintStats } from "@/lib/requests/inbox";
 import { byProgramme, countCards, type IdCard } from "@/lib/idcards/cards";
+import { fullCourse } from "@/lib/forms/course";
 import { countByOverall, type SubmissionSummary } from "@/lib/forms/submissions";
 import CountUp from "@/components/ui/CountUp";
 import Ring, { type Part } from "@/components/ui/Ring";
@@ -274,7 +275,7 @@ function FormsPanel({ onOpen }: { onOpen: Open }) {
   const c = useMemo(() => countByOverall(rows), [rows]);
   const courses = useMemo(() => {
     const m = new Map<string, number>();
-    for (const r of rows) if (r.course && r.status !== "Verified") m.set(r.course, (m.get(r.course) ?? 0) + 1);
+    for (const r of rows) if (r.status !== "Verified") m.set(fullCourse(r), (m.get(fullCourse(r)) ?? 0) + 1);
     return [...m].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value).slice(0, 4);
   }, [rows]);
   const open = () => onOpen("forms");

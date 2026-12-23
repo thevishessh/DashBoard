@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { fullCourse } from "@/lib/forms/course";
 import StatusTiles from "@/components/ui/StatusTiles";
 import { STATUS_COLORS } from "@/config/status";
 import {
@@ -104,9 +105,14 @@ export default function FormSubmissions({ signedInAs = "" }: { signedInAs?: stri
   const counts = useMemo(() => countByOverall(rows), [rows]);
   const shown = useMemo(() => sortSubmissions(filterSubmissions(rows, filters), filters.sort), [rows, filters]);
   const courses = useMemo(() => {
-    const n = new Map<string, number>();
-    for (const r of rows) n.set(r.course, (n.get(r.course) ?? 0) + 1);
-    return [...n].sort((a, b) => b[1] - a[1]);
+    const by = new Map<string, { total: number; branches: Map<string, number> }>();
+    for (const r of rows) {
+      const c = by.get(r.course) ?? { total: 0, branches: new Map() };
+      c.total++;
+      if (r.branch) c.branches.set(r.branch, (c.branches.get(r.branch) ?? 0) + 1);
+      by.set(r.course, c);
+    }
+    return [...by].sort((a, b) => b[1].total - a[1].total);
   }, [rows]);
   const set = (k: keyof SubmissionFilters, v: string) => {
     setLimit(PAGE);
@@ -197,11 +203,26 @@ export default function FormSubmissions({ signedInAs = "" }: { signedInAs?: stri
           Course
           <select className="control mt-1 block w-full truncate pl-2.5 pr-7" value={filters.course ?? ""} onChange={(e) => set("course", e.target.value)}>
             <option value="">All</option>
-            {courses.map(([c, n]) => (
-              <option key={c} value={c}>
-                {c} ({n.toLocaleString("en-IN")})
-              </option>
-            ))}
+            {courses.map(([course, c]) =>
+              c.branches.size === 0 ? (
+                <option key={course} value={course}>
+                  {course} ({c.total})
+                </option>
+              ) : (
+                <optgroup key={course} label={course}>
+                  <option value={course}>
+                    All {course} ({c.total})
+                  </option>
+                  {[...c.branches]
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([branch, n]) => (
+                      <option key={branch} value={fullCourse({ course, branch })}>
+                        {course} {branch} ({n})
+                      </option>
+                    ))}
+                </optgroup>
+              ),
+            )}
           </select>
         </label>
         <label className="col-span-2 min-w-0 text-xs text-muted md:col-span-1">
@@ -282,7 +303,7 @@ export default function FormSubmissions({ signedInAs = "" }: { signedInAs?: stri
                           </span>
                         </button>
                       </th>
-                      <td className="py-2.5 pr-4 text-ink-2">{r.course}</td>
+                      <td className="py-2.5 pr-4 text-ink-2">{fullCourse(r)}</td>
                       <td className="py-2.5 pr-4 text-ink-2">{levelOf(r.level)}</td>
                       <td className="whitespace-nowrap py-2.5 pr-4 text-ink-2">{fmtDate(r.submittedAt)}</td>
                       <td className="py-2.5 pr-4 tabular-nums text-ink-2">

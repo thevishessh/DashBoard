@@ -5,6 +5,7 @@ const row = (p: Partial<SubmissionSummary>): SubmissionSummary => ({
   uid: "26BCS1001",
   name: "Asha",
   course: "B.Tech",
+  branch: "CSE",
   level: "UG",
   submittedAt: "",
   status: "Pending",
@@ -16,7 +17,7 @@ const row = (p: Partial<SubmissionSummary>): SubmissionSummary => ({
 
 const rows = [
   row({}),
-  row({ uid: "26MBA2002", name: "Ravi Kumar", course: "MBA", level: "PG (Postgraduate)", status: "Verified" }),
+  row({ uid: "26MBA2002", name: "Ravi Kumar", course: "MBA", branch: "FinTech", level: "PG (Postgraduate)", status: "Verified" }),
   row({ uid: "26BCS1003", name: "Meena", status: "Rejected" }),
 ];
 
@@ -25,6 +26,8 @@ describe("form submissions list", () => {
     expect(filterSubmissions(rows, { status: "Verified" }).map((r) => r.uid)).toEqual(["26MBA2002"]);
     expect(filterSubmissions(rows, { level: "PG" }).map((r) => r.uid)).toEqual(["26MBA2002"]);
     expect(filterSubmissions(rows, { course: "B.Tech", search: "meena" }).map((r) => r.uid)).toEqual(["26BCS1003"]);
+    expect(filterSubmissions(rows, { course: "MBA FinTech" }).map((r) => r.uid)).toEqual(["26MBA2002"]);
+    expect(filterSubmissions(rows, { course: "B.Tech ECE" })).toEqual([]);
     expect(filterSubmissions(rows, { search: "26bcs" })).toHaveLength(2);
     expect(filterSubmissions(rows, {})).toHaveLength(3);
   });
@@ -41,9 +44,9 @@ describe("form submissions list", () => {
 
   it("exports one row per student with the IST date", () => {
     const out = exportRow(row({ submittedAt: "2026-12-16T20:00:00.000Z", verified: 4 }));
-    expect(out).toEqual(["26BCS1001", "Asha", "B.Tech", "UG", "2026-12-17", "Pending", 4, 7, 11]);
+    expect(out).toEqual(["26BCS1001", "Asha", "B.Tech", "CSE", "UG", "2026-12-17", "Pending", 4, 7, 11]);
     expect(out).toHaveLength(EXPORT_HEADERS.length);
-    expect(exportRow(row({}))[4]).toBe("");
+    expect(exportRow(row({}))[5]).toBe("");
   });
 
   it("sorts newest first by default, undated rows last", () => {

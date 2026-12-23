@@ -22,7 +22,7 @@ const DEGREES: [RegExp, string][] = [
 
 export const OTHER_COURSE = "Other";
 
-/** The degree behind any way of writing it, honours and specialisations included; "Other" when it cannot be told. */
+/** The degree behind any way of writing it; "Other" when it cannot be told. */
 export function courseName(text: string): string {
   const s = text
     .toLowerCase()
@@ -32,3 +32,44 @@ export function courseName(text: string): string {
     .replace(/[^a-z]/g, "");
   return DEGREES.find(([re]) => re.test(s))?.[1] ?? OTHER_COURSE;
 }
+
+const SHORT: [RegExp, string][] = [
+  [/computer science (and )?engineering/gi, "CSE"],
+  [/artificial intelligence (and )?machine learning/gi, "AI ML"],
+  [/artificial intelligence/gi, "AI"],
+  [/electronics and communication engineering/gi, "ECE"],
+  [/information technology/gi, "IT"],
+  [/journalism and mass communication/gi, "Journalism"],
+  [/ engineering$/i, ""],
+];
+
+/** The branch in an official programme name, e.g. "CSE AI ML" or "Biotechnology"; "" for the plain degree. */
+function branchName(program: string): string {
+  if (/\+ ACCA/.test(program) && /^b\.?com/i.test(program)) return "ACCA";
+  let s = program
+    .replace(/^(bachelor|master|doctor) of (technology|business administration|arts|science|commerce|computer applications?|design|pharmacy|architecture|laws?|philosophy)/i, "")
+    .replace(/^\s*and bachelor of laws?/i, "")
+    .replace(/\s*(\+ ACCA\b.*|\bwith [A-Z].*)$/, "")
+    .replace(/\(?\bhons\b\.?\s*\)?/gi, " ")
+    .replace(/\bintegrated\b/gi, " ")
+    .replace(/^\s*in\b/i, " ")
+    .replace(/[(),-]/g, " ");
+  const lateral = /lateral entry/i.test(s);
+  s = s.replace(/lateral entry/i, " ").replace(/\s+/g, " ").trim();
+  for (const [re, short] of SHORT) s = s.replace(re, short);
+  return `${s}${lateral ? " Lateral Entry" : ""}`.trim();
+}
+
+// Degrees offered both plain and with branches: the plain one needs a name of its own beside "all BBA".
+const PLAIN: Record<string, string> = { BBA: "General", BCA: "General", MBA: "General", MCA: "General", "B.Com": "Hons" };
+const NO_BRANCHES = ["B.Pharm", "B.Arch", "LLB", "BA LLB", "BBA LLB", OTHER_COURSE];
+
+/** Course and branch of a submission: from the official programme, else the degree from what was typed. */
+export function courseOf(official: string | undefined, typed: string): { course: string; branch: string } {
+  const course = courseName(official || typed);
+  if (official) return { course, branch: branchName(official) || PLAIN[course] || "" };
+  return { course, branch: NO_BRANCHES.includes(course) ? "" : "(branch not known)" };
+}
+
+/** Course and branch as one name: what the list shows and the filter matches. */
+export const fullCourse = (r: { course: string; branch: string }) => (r.branch ? `${r.course} ${r.branch}` : r.course);

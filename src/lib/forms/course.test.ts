@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { courseName } from "./course";
+import { courseName, courseOf, fullCourse } from "./course";
 
 // Spellings students really used, and official programme names.
 const SAME: Record<string, string[]> = {
@@ -23,6 +23,31 @@ const SAME: Record<string, string[]> = {
   PhD: ["Doctor of Philosophy - Law"],
   Other: ["", "Computing", "gbgrbgbbfb"],
 };
+
+const BRANCHES: Record<string, string> = {
+  "B.Tech CSE": "Bachelor of Technology (Computer Science and Engineering)",
+  "B.Tech CSE AI ML": "Bachelor of Technology (Computer Science and Engineering-Artificial Intelligence and Machine Learning) with Microsoft",
+  "B.Tech Mechanical Lateral Entry": "Bachelor of Technology Lateral Entry (Mechanical Engineering)",
+  "B.Sc Biotechnology": "Bachelor of Science ( Biotechnology) (Hons.)",
+  "B.Sc Animation VFX Gaming": "Bachelor of Science (Hons) (Animation, VFX Gaming)",
+  "B.Com ACCA": "B.Com (Hons.) + ACCA (International Accounting and Finance) with Grant Thornton",
+  "B.Com Hons": "Bachelor of Commerce (Hons.)",
+  "BBA FinTech": "Bachelor of Business Administration (FinTech) (Hons.) + ACCA with Grant Thornton",
+  "BBA General": "Bachelor of Business Administration (Hons.)",
+  "BCA AI ML": "Bachelor of Computer Applications (Hons.) Artificial Intelligence Machine Learning",
+  "BA LLB": "Bachelor of Arts and Bachelor of Laws(Hons.) Integrated",
+  "LLM Criminal Law": "Master of Laws in Criminal Law",
+};
+
+describe("courseOf", () => {
+  it("names course and branch from the official programme, whatever was typed", () => {
+    for (const [name, program] of Object.entries(BRANCHES)) expect(fullCourse(courseOf(program, "B.Tech"))).toBe(name);
+  });
+  it("falls back to the typed degree", () => {
+    expect(fullCourse(courseOf(undefined, "b .tech"))).toBe("B.Tech (branch not known)");
+    expect(fullCourse(courseOf(undefined, "gbgrbgbbfb"))).toBe("Other");
+  });
+});
 
 describe("courseName", () => {
   for (const [name, spellings] of Object.entries(SAME))

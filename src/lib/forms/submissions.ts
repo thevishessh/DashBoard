@@ -1,4 +1,5 @@
 // Shapes returned by the Apps Script Web App, and the list filters. Safe for the browser.
+import { fullCourse } from "@/lib/forms/course";
 import { istToday } from "@/lib/metrics";
 
 export const OVERALL_STATUSES = ["Pending", "In Progress", "Verified", "Rejected"] as const;
@@ -8,8 +9,9 @@ export type DocStatus = "Pending" | "Verified" | "Rejected" | "Missing" | "Not a
 export interface SubmissionSummary {
   uid: string;
   name: string;
-  /** One name per degree (courseName), not what the student typed. */
+  /** One name per degree and its branch (courseOf), not what the student typed. */
   course: string;
+  branch: string;
   level: string;
   submittedAt: string;
   status: OverallStatus;
@@ -39,6 +41,7 @@ export interface SubmissionDetail {
 
 export interface SubmissionFilters {
   status?: OverallStatus | "";
+  /** A whole course ("B.Tech") or one branch of it ("B.Tech CSE AI ML"). */
   course?: string;
   level?: string;
   search?: string;
@@ -63,17 +66,17 @@ export function filterSubmissions(rows: SubmissionSummary[], f: SubmissionFilter
   return rows.filter(
     (r) =>
       (!f.status || r.status === f.status) &&
-      (!f.course || r.course === f.course) &&
+      (!f.course || r.course === f.course || fullCourse(r) === f.course) &&
       (!f.level || levelOf(r.level) === f.level) &&
       (!q || r.uid.toLowerCase().includes(q) || r.name.toLowerCase().includes(q)),
   );
 }
 
-export const EXPORT_HEADERS = ["UID", "Name", "Course", "UG/PG", "Submitted on", "Status", "Documents verified", "Documents not verified", "Total documents"];
+export const EXPORT_HEADERS = ["UID", "Name", "Course", "Branch", "UG/PG", "Submitted on", "Status", "Documents verified", "Documents not verified", "Total documents"];
 
 /** One Excel row per student, in EXPORT_HEADERS order. Category is personal data and is never sent here. */
 export const exportRow = (r: SubmissionSummary): (string | number)[] => [
-  r.uid, r.name, r.course, levelOf(r.level), r.submittedAt && istToday(Date.parse(r.submittedAt)), r.status, r.verified, r.applicable - r.verified, r.applicable,
+  r.uid, r.name, r.course, r.branch, levelOf(r.level), r.submittedAt && istToday(Date.parse(r.submittedAt)), r.status, r.verified, r.applicable - r.verified, r.applicable,
 ];
 
 export function countByOverall(rows: SubmissionSummary[]): Record<OverallStatus, number> {

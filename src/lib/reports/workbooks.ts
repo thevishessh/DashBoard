@@ -75,9 +75,9 @@ export function buildSubmissionsReport(rows: SubmissionSummary[]): ExcelJS.Workb
   const wb = new ExcelJS.Workbook();
   wb.creator = "Registrar Office dashboard";
   const ws = wb.addWorksheet("Submissions");
-  table(ws, 1, EXPORT_HEADERS, rows.map(exportRow), [13, 28, 35, 8, 13, 13, 19, 22, 16]);
+  table(ws, 1, EXPORT_HEADERS, rows.map(exportRow), [13, 28, 12, 32, 8, 13, 13, 19, 22, 16]);
   ws.views = [{ state: "frozen", ySplit: 1 }];
-  ws.autoFilter = { from: "A1", to: "I1" };
+  ws.autoFilter = { from: "A1", to: "J1" };
   return wb;
 }
 
