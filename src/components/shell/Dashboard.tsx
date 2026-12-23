@@ -1,10 +1,11 @@
 "use client";
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { ModuleId } from "@/config/modules";
 import type { RequestStatus } from "@/config/requests";
 import type { StatusBucket } from "@/config/status";
 import { withCheckDates, type StatusEvent } from "@/lib/activity";
 import type { Staff } from "@/lib/auth/staff";
+import type { OverallStatus } from "@/lib/forms/submissions";
 import type { LoadAudit, StudentRow } from "@/lib/data/types";
 import {
   applyFilters,
@@ -14,6 +15,7 @@ import {
   groupByStatus,
   kpis,
   pruneFilters,
+  statusNews,
   unrecognisedWords,
   type Filters,
 } from "@/lib/metrics";
@@ -27,6 +29,8 @@ import FormSubmissions from "@/components/forms/FormSubmissions";
 import MyProfile from "@/components/profile/MyProfile";
 import IdCards from "@/components/idcards/IdCards";
 import FilterBar from "@/components/verification/FilterBar";
+import Mascot from "@/components/mascot/Mascot";
+import { say } from "@/components/mascot/say";
 import OverviewHome from "@/components/overview/OverviewHome";
 import LiveUpdates from "@/components/shell/LiveUpdates";
 import Sidebar from "@/components/shell/Sidebar";
@@ -71,12 +75,20 @@ export default function Dashboard({
   const [tab, setTab] = useState<VerificationTab>(initialTab);
   const [pendingOnly, setPendingOnly] = useState(false);
   const [inboxStatus, setInboxStatus] = useState<RequestStatus | "">("Open");
+  const [formStatus, setFormStatus] = useState<OverallStatus | "">("");
   const [filters, setFilters] = useState<Filters>(() => pruneFilters(rows, initialFilters));
   const deferred = useDeferredValue(filters);
 
   useEffect(() => {
     document.title = `${TITLES[view]} | Registrar Office`;
   }, [view]);
+
+  // New figures from the Sheet: the mascot says what students moved to.
+  const lastRows = useRef(rows);
+  useEffect(() => {
+    say(...statusNews(lastRows.current, rows));
+    lastRows.current = rows;
+  }, [rows]);
 
   // Keep the URL in step so a view can be bookmarked.
   useEffect(() => {
@@ -91,6 +103,7 @@ export default function Dashboard({
   const facets = useMemo(() => facetedOptions(rows, filters), [rows, filters]);
   const filtered = useMemo(() => applyFilters(rows, deferred), [rows, deferred]);
   const k = useMemo(() => kpis(filtered), [filtered]);
+  const allCounts = useMemo(() => kpis(rows).counts, [rows]);
   const fees = useMemo(() => byFeeStatus(filtered), [filtered]);
   const residence = useMemo(() => groupByStatus(filtered, "residence"), [filtered]);
   const unknown = useMemo(() => unrecognisedWords(rows), [rows]);
@@ -103,10 +116,11 @@ export default function Dashboard({
     [filtered, drill],
   );
 
-  // `pick` is a complaint status, or a filter for the verification screen.
-  const open = (v: "verification" | "complaints" | "id-cards" | "forms", pick?: string | Filters) => {
+  // `pick` is a complaint or form status, or a filter for the verification screen.
+  const open = (v: "verification" | "complaints" | "id-cards" | "forms" | "queue", pick?: string | Filters) => {
     if (v === "complaints") setInboxStatus((pick as RequestStatus) ?? "Open");
     if (v === "verification") setFilters(typeof pick === "object" ? pick : {});
+    if (v === "forms") setFormStatus((pick as OverallStatus) ?? "");
     setView(v);
     window.scrollTo({ top: 0 });
   };
@@ -114,10 +128,16 @@ export default function Dashboard({
   return (
     <div className="deck min-h-dvh gap-5 p-3 sm:p-4 lg:flex">
       <LiveUpdates since={audit.loadedAt} />
-      <Sidebar active={view} onSelect={setView} person={me?.name} canSignOut={canSignOut} />
+      <Sidebar active={view} onSelect={(v) => (setFormStatus(""), setView(v))} person={me?.name} canSignOut={canSignOut} />
+
+      <Mascot
+        name={me?.name}
+        pendingInSheet={allCounts.Pending}
+        onGo={(v) => open(v, v === "forms" ? "Pending" : v === "complaints" ? "Open" : v === "verification" ? { status: "Pending" } : undefined)}
+      />
 
       <main className="mt-5 min-w-0 flex-1 lg:mt-0">
-        <div className="mx-auto max-w-[var(--container)] px-1 pt-3 pb-16">
+        <div className="mx-auto max-w-[var(--container)] px-1 pt-3 pb-36">
           {view === "overview" && (
             <>
               <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
@@ -142,7 +162,7 @@ export default function Dashboard({
                 </a>
               </header>
               <div className="mt-8">
-                <FormSubmissions signedInAs={me?.name} />
+                <FormSubmissions key={formStatus} signedInAs={me?.name} initialStatus={formStatus} />
               </div>
             </>
           )}

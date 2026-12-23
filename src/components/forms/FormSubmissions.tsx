@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { fullCourse } from "@/lib/forms/course";
+import { say } from "@/components/mascot/say";
 import StatusTiles from "@/components/ui/StatusTiles";
 import { STATUS_COLORS } from "@/config/status";
 import {
@@ -12,6 +13,7 @@ import {
   type SubmissionSort,
   levelOf,
   type DocStatus,
+  type OverallStatus,
   type SubmissionDetail,
   type SubmissionDoc,
   type SubmissionFilters,
@@ -42,13 +44,13 @@ async function getJson(url: string, init?: RequestInit) {
 let lastList: SubmissionSummary[] | null = null;
 
 /** `signedInAs` is the person's own name; without personal sign-in they type it. */
-export default function FormSubmissions({ signedInAs = "" }: { signedInAs?: string }) {
+export default function FormSubmissions({ signedInAs = "", initialStatus = "" }: { signedInAs?: string; initialStatus?: OverallStatus | "" }) {
   const [typed, setTyped] = useState("");
   const staff = signedInAs || typed;
   const [list, setList] = useState<Load<SubmissionSummary[]>>(() => (lastList ? { kind: "ready", data: lastList } : { kind: "loading" }));
   const [student, setStudent] = useState<Load<SubmissionDetail>>({ kind: "idle" });
   const [uid, setUid] = useState("");
-  const [filters, setFilters] = useState<SubmissionFilters>({});
+  const [filters, setFilters] = useState<SubmissionFilters>(initialStatus ? { status: initialStatus } : {});
   const [limit, setLimit] = useState(PAGE);
 
   useEffect(() => {
@@ -86,6 +88,7 @@ export default function FormSubmissions({ signedInAs = "" }: { signedInAs?: stri
     setStudent({ kind: "loading" });
     const r = await getJson(`/api/staff/forms?uid=${encodeURIComponent(clean)}`);
     setStudent(r.ok ? { kind: "ready", data: r.body.student } : { kind: "error", message: r.message });
+    if (r.ok) say(r.body.student.status);
     window.scrollTo({ top: 0 });
   };
 
@@ -463,6 +466,7 @@ function DocRow({ uid, d, staff, onSaved }: { uid: string; d: SubmissionDoc; sta
     });
     setSaving("");
     if (!r.ok) return setError(r.message);
+    say(status);
     onSaved({ ...d, ...r.body.document }, r.body.status);
   }
 

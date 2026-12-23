@@ -10,6 +10,13 @@ export function normalizeStatus(raw: string | null | undefined): StatusBucket {
   return STATUS_ALIASES[key] ?? "Unknown";
 }
 
+/** What became verified or pending between two loads of the same students. */
+export function statusNews(before: { uid: string; rawStatus: string }[], after: { uid: string; rawStatus: string }[]): StatusBucket[] {
+  const old = new Map(before.map((r) => [r.uid, normalizeStatus(r.rawStatus)]));
+  const changed = new Set(after.filter((r) => old.has(r.uid) && old.get(r.uid) !== normalizeStatus(r.rawStatus)).map((r) => normalizeStatus(r.rawStatus)));
+  return (["Verified", "Pending"] as const).filter((s) => changed.has(s));
+}
+
 export interface Filters {
   institute?: string;
   program?: string;

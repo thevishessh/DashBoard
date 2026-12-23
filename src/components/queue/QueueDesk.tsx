@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { DOCUMENTS } from "@/config/queue";
+import { say } from "@/components/mascot/say";
 import type { DeskStudent } from "@/lib/queue/repo";
 
 type Desk = {
@@ -47,6 +48,7 @@ export default function QueueDesk() {
         body: JSON.stringify({ token: c.token, outcome }),
       });
       if (!r.ok) setError((await r.json().catch(() => ({}))).error ?? "The update could not be saved.");
+      else say(outcome === "verified" ? "Verified" : "Absent");
       await load();
     } finally {
       setBusy(false);

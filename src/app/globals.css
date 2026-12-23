@@ -75,4 +75,62 @@
   .rail-link { cursor: pointer; transition: color var(--dur-short) var(--ease-out); }
   .rail-link:hover { color: var(--color-ink); }
   .rail-link:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-focus); }
+
+  /* Veri, the mascot: parts of one picture stacked and moved apart. Each loop has its own length, so the whole never visibly repeats. */
+  .veri { position: fixed; right: var(--space-xs); bottom: var(--space-xs); z-index: 20; width: 84px; aspect-ratio: 1; }
+  .veri-button { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; border-radius: var(--radius-card); background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .veri-button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+  @media (min-width: 64rem) { .veri { width: 132px; } }
+  .veri--big { width: 132px; }
+  @media (min-width: 64rem) { .veri--big { width: 300px; right: 4vw; bottom: 6vh; } }
+  /* the dashboard's menu has room above Sign out, so there it covers no figures; a short window keeps the corner */
+  @media (min-width: 64rem) and (min-height: 45rem) { .veri--rail { width: 168px; right: auto; left: 60px; bottom: 140px; } }
+  .veri-part { position: absolute; inset: 0; display: block; width: 100%; height: 100%; user-select: none; }
+  .veri-hop { transform-origin: 55% 95%; animation: veri-hop 13s var(--ease-out) infinite; }
+  .veri-bob { transform-origin: 55% 95%; animation: veri-bob 2.9s ease-in-out infinite; }
+  .veri-head { transform-origin: 51.8% 51.8%; animation: veri-head 6.7s ease-in-out infinite; }
+  .veri-lids { opacity: 0; animation: veri-blink 4.3s step-end infinite; }
+  .veri-arm { transform-origin: 67.8% 43.5%; animation: veri-stamp 7.9s ease-in-out infinite; }
+  .veri-antenna-left { transform-origin: 34.1% 18.8%; animation: veri-antenna 1.9s ease-in-out infinite alternate; }
+  .veri-antenna-right { transform-origin: 43.7% 16%; animation: veri-antenna 2.3s ease-in-out infinite alternate-reverse; }
+  .veri-paper-1 { transform-origin: 19% 52%; animation: veri-paper 5.3s ease-in-out infinite; }
+  .veri-paper-2 { transform-origin: 78.5% 57%; animation: veri-paper 6.1s ease-in-out -2s infinite reverse; }
+  .veri-paper-3 { transform-origin: 25.5% 71.4%; animation: veri-paper 7.1s ease-in-out -4s infinite; }
+  /* the head turns to a cursor nearby: --look-x and --look-y run from -1 to 1 */
+  .veri-look { transform-origin: 45% 45%; transform: perspective(500px) translate(calc(var(--look-x, 0) * 2.5%), calc(var(--look-y, 0) * 1.6%)) rotateY(calc(var(--look-x, 0) * 24deg)) rotateX(calc(var(--look-y, 0) * -16deg)) rotate(calc(var(--look-x, 0) * 11deg)); transition: transform var(--dur-short) var(--ease-out); }
+  /* a word in the bubble comes with one gesture: a wave, two stamps, or a shake of the head */
+  .veri--hello .veri-arm { animation: veri-wave 0.7s ease-in-out infinite; }
+  .veri--yes .veri-arm { animation: veri-slam 0.6s ease-in-out 2 forwards; }
+  .veri--yes .veri-hop { animation: veri-jump 0.6s var(--ease-out) 2 forwards; }
+  .veri--wait .veri-head { animation: veri-shake 0.8s ease-in-out 2 forwards; }
+  .veri-word { position: absolute; right: 0; bottom: calc(100% + 8px); display: flex; justify-content: flex-end; pointer-events: none; }
+  .veri-bubble { max-width: 240px; width: max-content; padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-input) var(--radius-input) 3px var(--radius-input); background: var(--color-accent); color: var(--color-accent-ink); font-size: var(--text-sm); font-weight: 600; line-height: 1.35; text-align: center; overflow-wrap: anywhere; animation: veri-pop var(--dur-short) var(--ease-out); }
+  .veri--wait .veri-bubble { background: var(--color-paper-3); color: var(--color-ink); }
+  .veri-menu { position: absolute; right: 0; bottom: calc(100% + 4px); width: 240px; padding: var(--space-xs); border-radius: var(--radius-card); background: var(--color-paper-2); box-shadow: var(--shadow-card), inset 0 0 0 1px var(--color-rule-2); }
+  @media (min-width: 64rem) and (min-height: 45rem) {
+    .veri-word { right: 50%; transform: translateX(50%); }
+    .veri-bubble { max-width: 224px; border-radius: var(--radius-input); }
+    .veri-menu { right: auto; left: calc(100% + 56px); bottom: 0; }
+  }
+  .veri--still .veri-look { transform: none; }
+  .veri--still, .veri--still * { animation-play-state: paused; }
+  .veri--still .veri-lids { animation: none; }
 }
+
+@keyframes veri-hop {
+  0%, 84%, 100% { transform: none; }
+  87% { transform: scale(1.05, 0.93); }
+  91% { transform: translateY(-9%) rotate(-5deg) scale(0.97, 1.04); }
+  95% { transform: scale(1.04, 0.95); }
+}
+@keyframes veri-wave { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(14deg); } }
+@keyframes veri-slam { 0%, 100% { transform: rotate(-3deg); } 45% { transform: rotate(20deg); } }
+@keyframes veri-jump { 40% { transform: translateY(-8%) scale(0.97, 1.04); } 75% { transform: scale(1.04, 0.95); } }
+@keyframes veri-shake { 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+@keyframes veri-pop { from { opacity: 0; transform: translateY(6px) scale(0.95); } }
+@keyframes veri-bob { 50% { transform: translateY(-2.5%) rotate(1.2deg); } }
+@keyframes veri-head { 0%, 100% { transform: rotate(-2deg); } 35%, 50% { transform: rotate(3.5deg); } 75% { transform: rotate(-3.5deg); } }
+@keyframes veri-blink { 0%, 100% { opacity: 0; } 46% { opacity: 1; } 49.5% { opacity: 0; } 93% { opacity: 1; } 96% { opacity: 0; } }
+@keyframes veri-stamp { 0%, 60%, 100% { transform: rotate(0); } 25% { transform: rotate(4deg); } 68% { transform: rotate(-3deg); } 73% { transform: rotate(17deg); } 79% { transform: rotate(-3deg); } 84% { transform: rotate(17deg); } 91% { transform: rotate(-2deg); } }
+@keyframes veri-antenna { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+@keyframes veri-paper { 25% { transform: translate(1.5%, -4%) rotate(9deg); } 50% { transform: translate(-1%, -1.5%) rotate(-4deg); } 75% { transform: translate(1%, 2.5%) rotate(-10deg); } }

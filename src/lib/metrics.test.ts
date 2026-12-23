@@ -16,6 +16,7 @@ import {
   verifiedRate,
   kpis,
   normalizeStatus,
+  statusNews,
   pct,
   toCsv,
   unrecognisedWords,
@@ -282,5 +283,15 @@ describe("missingDocuments", () => {
       { doc: "Migration certificate", students: 2 },
       { doc: "Character certificate", students: 1 },
     ]);
+  });
+});
+
+describe("statusNews", () => {
+  const s = (uid: string, rawStatus: string) => ({ uid, rawStatus });
+  it("names only statuses that students moved to, once each", () => {
+    const before = [s("A", "Not Verified"), s("B", ""), s("C", "Pending"), s("D", "Verified")];
+    expect(statusNews(before, before)).toEqual([]);
+    expect(statusNews(before, [s("A", "VERIFIED"), s("B", "pending"), s("C", "verified"), s("D", "Verified")])).toEqual(["Verified", "Pending"]);
+    expect(statusNews(before, [s("D", " verified "), s("E", "Verified")])).toEqual([]); // respelled, or new on the list
   });
 });

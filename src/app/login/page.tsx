@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { LoginMascot } from "@/components/mascot/Mascot";
 import LoginForm from "@/components/auth/LoginForm";
 import { googleLogin, signInRequired } from "@/lib/auth/session";
 
@@ -39,6 +40,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </a>
       </p>
       </div>
+      <LoginMascot />
     </main>
   );
 }
