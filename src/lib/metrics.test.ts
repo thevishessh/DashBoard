@@ -11,7 +11,6 @@ import {
   countByStatus,
   csvCell,
   facetedOptions,
-  filterOptions,
   pruneFilters,
   verifiedRate,
   kpis,
@@ -153,11 +152,6 @@ describe("grouping", () => {
       { word: "Yes", count: 2 },
       { word: "Y", count: 1 },
     ]);
-  });
-
-  it("filterOptions returns sorted distinct values", () => {
-    const rows = [row({ semester: "2" }), row({ semester: "10" }), row({ semester: "2" })];
-    expect(filterOptions(rows).semester).toEqual(["2", "10"]);
   });
 });
 

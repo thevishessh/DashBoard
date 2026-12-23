@@ -19,7 +19,7 @@ async function formUrl(path: string): Promise<string> {
   return `${proto}://${host}${path}`;
 }
 
-// ?for=queue prints the verification token poster; anything else the complaints poster.
+// ?for=form prints the document form poster; anything else the complaints poster.
 const POSTERS = {
   request: {
     path: "/request",
@@ -27,13 +27,6 @@ const POSTERS = {
     title: "Raise a complaint or request",
     lead: "Scan with your phone camera, fill in your UID and the issue, and keep the reference you get.",
     foot: "Use the same page to check the status of a request with your reference and UID.",
-  },
-  queue: {
-    path: "/queue",
-    back: ["/?view=queue", "Back to the queue"],
-    title: "Document verification token",
-    lead: "Scan with your phone camera, enter your UID and tick the documents you have. Wait until your token shows on the screen.",
-    foot: "Keep your originals and one photocopy of each document ready.",
   },
   form: {
     path: "https://docs.google.com/forms/d/1pWsaJnc3mz25zBzNGdwACVleV2nCbtToc0ghBbX81Ek/viewform",
@@ -48,7 +41,7 @@ export default async function QrPosterPage({ searchParams }: { searchParams: Pro
   if (!(await getStaff())) notFound();
 
   const which = (await searchParams).for;
-  const poster = which === "queue" ? POSTERS.queue : which === "form" ? POSTERS.form : POSTERS.request;
+  const poster = which === "form" ? POSTERS.form : POSTERS.request;
   const url = await formUrl(poster.path);
   // Plain black on white scans most reliably on every phone camera.
   const svg = await QRCode.toString(url, { type: "svg", errorCorrectionLevel: "M", margin: 0 });

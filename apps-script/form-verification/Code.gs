@@ -5,7 +5,8 @@
  *   1. moves each student's uploaded files into "<UID> - <Full Name>" under the root folder (onFormSubmit),
  *   2. serves the dashboard: list of submissions, one student, and saving a verification (Web App),
  *   3. keeps verification results in a separate "Verification" tab. Form response columns are never changed
- *      (only a "Folder Link" column is added at the end).
+ *      (only a "Folder Link" column is added at the end),
+ *   4. saves the dashboard's weekly backup to Google Drive (weeklyBackup).
  *
  * Columns are found by header text, never by position. Question numbers like "1. 10th Marksheet" are ignored.
  * Files are never shared or made public; staff open them with their own university accounts.
@@ -415,6 +416,37 @@ function organizeAll() {
     done++;
   }
   console.log('Organized ' + done + ' responses.' + (left ? ' ' + left + ' left: run organizeAll again.' : ' All done.'));
+}
+
+// ---------- Weekly backup of the dashboard ----------
+
+var DASHBOARD = 'https://registrar-dashboard-work.vercel.app';
+var BACKUP_FOLDER = 'Registrar dashboard backups';
+var BACKUPS_TO_KEEP = 12;
+
+/** Every Monday: students, complaints, history and staff work, as one Excel file in Google Drive. */
+function weeklyBackup() {
+  var token = PropertiesService.getScriptProperties().getProperty('DASHBOARD_TOKEN');
+  var res = UrlFetchApp.fetch(DASHBOARD + '/api/backup', { headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('Backup failed (' + res.getResponseCode() + '): ' + res.getContentText().slice(0, 200));
+  var found = DriveApp.getFoldersByName(BACKUP_FOLDER);
+  var folder = found.hasNext() ? found.next() : DriveApp.createFolder(BACKUP_FOLDER);
+  var name = 'Registrar dashboard backup ' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH-mm') + '.xlsx';
+  folder.createFile(res.getBlob().setName(name));
+  var files = [], it = folder.getFiles();
+  while (it.hasNext()) files.push(it.next());
+  files.sort(function (a, b) { return b.getDateCreated() - a.getDateCreated(); });
+  files.slice(BACKUPS_TO_KEEP).forEach(function (f) { f.setTrashed(true); });
+  console.log('Backup saved to Drive: ' + BACKUP_FOLDER + '/' + name);
+}
+
+/** Run once: adds the Monday backup and saves the first one now. */
+function setupBackup() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'weeklyBackup') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('weeklyBackup').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(7).inTimezone(TZ).create();
+  weeklyBackup();
 }
 
 // ---------- Setup ----------

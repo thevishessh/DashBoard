@@ -24,7 +24,6 @@ import ComplaintsInbox from "@/components/requests/ComplaintsInbox";
 import DailyProgress from "@/components/verification/DailyProgress";
 import DataQualityNote from "@/components/verification/DataQualityNote";
 import PendingDocuments from "@/components/verification/PendingDocuments";
-import QueueDesk from "@/components/queue/QueueDesk";
 import FormSubmissions from "@/components/forms/FormSubmissions";
 import MyProfile from "@/components/profile/MyProfile";
 import IdCards from "@/components/idcards/IdCards";
@@ -43,7 +42,6 @@ const TITLES: Record<ModuleId, string> = {
   overview: "Overview",
   verification: "Document verification",
   forms: "Form submissions",
-  queue: "Verification queue",
   complaints: "Complaints and requests",
   "id-cards": "ID cards",
   profile: "My profile",
@@ -118,7 +116,7 @@ export default function Dashboard({
   );
 
   // `pick` is a complaint or form status, or a filter for the verification screen.
-  const open = (v: "verification" | "complaints" | "id-cards" | "forms" | "queue", pick?: string | Filters) => {
+  const open = (v: "verification" | "complaints" | "id-cards" | "forms", pick?: string | Filters) => {
     if (v === "complaints") setInboxPick({ status: (pick as RequestStatus) ?? "Open" });
     if (v === "verification") setFilters(typeof pick === "object" ? pick : {});
     if (v === "forms") setFormPick({ status: (pick as OverallStatus) ?? "" });
@@ -186,31 +184,6 @@ export default function Dashboard({
               </header>
               <div className="mt-8">
                 <IdCards />
-              </div>
-            </>
-          )}
-
-          {view === "queue" && (
-            <>
-              <header className="flex flex-wrap items-end gap-x-6 gap-y-3">
-                <div className="min-w-0">
-                  <h1>Verification queue</h1>
-                  <p className="mt-1 text-sm text-muted">Students take a token from the QR form; the standee shows who goes in next</p>
-                </div>
-                <div className="ml-auto flex flex-wrap gap-2">
-                  <a href="/queue" target="_blank" rel="noopener" className="btn btn--quiet border border-rule">
-                    Open student form
-                  </a>
-                  <a href="/standee" target="_blank" rel="noopener" className="btn btn--quiet border border-rule">
-                    Open standee screen
-                  </a>
-                  <a href="/qr?for=queue" className="btn btn--primary">
-                    QR poster
-                  </a>
-                </div>
-              </header>
-              <div className="mt-8">
-                <QueueDesk />
               </div>
             </>
           )}
@@ -331,7 +304,7 @@ export default function Dashboard({
                 </div>
               ) : (
                 <div className="mt-5">
-                  <StudentTable rows={filtered} onClear={() => update({}, "search")} pendingOnly={pendingOnly} onPendingOnly={setPendingOnly} />
+                  <StudentTable rows={filtered} filters={deferred} onClear={() => update({}, "search")} pendingOnly={pendingOnly} onPendingOnly={setPendingOnly} />
                 </div>
               )}
             </>

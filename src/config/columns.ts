@@ -2,7 +2,8 @@
 // Anything not listed here (Caste, Religion, Address, DateofBirth, BloodGroup, FatherName,
 // Mothername, ...) is never read into memory and so can never reach the browser.
 
-export const MASTER_SHEET = "Student As on 04.11.2026";
+/** The master tab; the date in its name ("Student As on 04.11.2026") may change. */
+export const MASTER_SHEET = /^\s*student as on\b/i;
 
 /** field name in StudentRow -> header text in the master sheet */
 export const MASTER_COLUMNS = {
@@ -28,8 +29,8 @@ export const PROGRAM_TAB_HEADERS = {
   pendingDue: /^date of pending documents/i,
 } as const;
 
-/** Tabs that are not program tabs and must be skipped when building the status map. */
-export const NON_PROGRAM_SHEETS = [MASTER_SHEET, "Pivot Table 2", "Summery", "Student Data Feed"];
+/** Other tabs that are not program tabs and must be skipped when building the status map. */
+export const NON_PROGRAM_SHEETS = ["Pivot Table 2", "Summery", "Student Data Feed"];
 
 /** UID shape seen in the file (e.g. 26ABCD1234); rows without it are titles/headers. */
 export const UID_PATTERN = /^\d{2}[A-Z]{4}\d{4}$/i;

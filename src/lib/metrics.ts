@@ -105,30 +105,6 @@ export function unrecognisedWords(rows: StudentRow[]): { word: string; count: nu
   return [...m.entries()].map(([word, count]) => ({ word, count })).sort((a, b) => b.count - a.count);
 }
 
-export interface FilterOptions {
-  institute: string[];
-  program: string[];
-  cluster: string[];
-  semester: string[];
-  feeStatus: string[];
-  residence: string[];
-}
-
-export function filterOptions(rows: StudentRow[]): FilterOptions {
-  const uniq = (f: keyof StudentRow) =>
-    [...new Set(rows.map((r) => r[f]).filter(Boolean))].sort((a, b) =>
-      a.localeCompare(b, undefined, { numeric: true }),
-    );
-  return {
-    institute: uniq("institute"),
-    program: uniq("program"),
-    cluster: uniq("cluster"),
-    semester: uniq("semester"),
-    feeStatus: uniq("feeStatus"),
-    residence: uniq("residence"),
-  };
-}
-
 // ---------- Cascading (faceted) filters ----------
 
 export const FACET_KEYS = ["institute", "program", "cluster", "semester", "feeStatus", "residence"] as const;

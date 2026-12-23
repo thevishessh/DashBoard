@@ -52,8 +52,8 @@ function syncIdCards(force) {
     console.log("ID cards -> dashboard: " + res.getContentText());
     return "sent";
   }
-  console.error("ID card sync failed (" + res.getResponseCode() + "): " + res.getContentText().slice(0, 300));
-  return "failed";
+  // An error, not a log line: Google emails the owner when a trigger fails.
+  throw new Error("ID card sync failed (" + res.getResponseCode() + "): " + res.getContentText().slice(0, 300));
 }
 
 /** Run once: adds the 5-minute ID card trigger (leaves the live-sync triggers alone) and sends the Sheet now. */

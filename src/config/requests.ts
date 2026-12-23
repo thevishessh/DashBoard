@@ -25,5 +25,5 @@ export const LIMITS = {
   perUidPerDay: 2,
   perPhonePerDay: 2,
   /** One network (IP): generous, because a whole campus Wi-Fi can share one address. */
-  perNetworkPer10Min: 10,
+  perNetworkPer10Min: 100,
 } as const;

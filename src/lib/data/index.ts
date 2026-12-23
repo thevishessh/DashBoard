@@ -1,18 +1,13 @@
 import "server-only";
 import { stat } from "node:fs/promises";
-import { DATA_SOURCE, DRIVE_CONFIG, XLSX_CONFIG } from "@/config/dataSource";
-import { syncStudents } from "@/lib/db/students";
-import { getSql, hasDatabase } from "@/lib/db/client";
-import { DriveXlsxSource } from "./driveSource";
-import { GSheetSource } from "./gsheetSource";
+import { DATA_SOURCE, XLSX_CONFIG } from "@/config/dataSource";
+import { getSql } from "@/lib/db/client";
 import { PostgresSource } from "./postgresSource";
 import { XlsxSource } from "./xlsxSource";
 import type { DataSource, LoadResult } from "./types";
 
 export function getDataSource(): DataSource {
   if (DATA_SOURCE === "postgres") return new PostgresSource();
-  if (DATA_SOURCE === "gsheet") return new GSheetSource();
-  if (DATA_SOURCE === "drive") return new DriveXlsxSource();
   return new XlsxSource();
 }
 
@@ -34,17 +29,12 @@ export function invalidateData(): void {
 export async function loadData(): Promise<LoadResult> {
   let key: string = DATA_SOURCE;
   if (DATA_SOURCE === "xlsx") key += ":" + (await stat(XLSX_CONFIG.filePath)).mtimeMs;
-  // Drive: ask whether the file changed every two minutes.
-  else if (DATA_SOURCE === "drive") key += ":" + Math.floor(Date.now() / DRIVE_CONFIG.checkEveryMs);
   // Database: keyed by the time of the last sync, so a new sync is read on the very next request (every server instance).
-  else if (DATA_SOURCE === "postgres") key += ":" + (await lastSyncTime());
-  else key += ":" + Math.floor(Date.now() / 60_000);
+  else key += ":" + (await lastSyncTime());
   const hit = store.__registrarCache;
   if (hit?.key === key) return hit.result;
   const result = getDataSource().load();
   store.__registrarCache = { key, result };
-  // Keep the online student list (used by the QR form to check UIDs) in step with Drive.
-  if (DATA_SOURCE === "drive" && hasDatabase()) result.then(syncStudents).catch((e) => console.error("student sync failed", e));
   result.catch(() => {
     if (store.__registrarCache?.result === result) store.__registrarCache = undefined;
   });

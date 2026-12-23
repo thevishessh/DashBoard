@@ -6,9 +6,10 @@ import { buildBackup, toBuffer } from "@/lib/reports/workbooks";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-// Weekly backup, fetched by the Google Sheet's script (SYNC_TOKEN) and saved to the office's Google Drive.
+// Weekly backup, fetched by apps-script/form-verification and saved to the office's Google Drive.
+// Not SYNC_TOKEN: everyone who can edit the verification Sheet can read that one in its script.
 export async function GET(req: Request) {
-  const expected = process.env.SYNC_TOKEN;
+  const expected = process.env.FORM_SCRIPT_TOKEN;
   const given = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!expected || !given || !safeEqual(given, expected)) return NextResponse.json({ error: "Not allowed." }, { status: 401 });
   try {

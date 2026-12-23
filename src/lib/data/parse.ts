@@ -41,6 +41,9 @@ function iso(y: number, m: number, d: number): string {
   return dt.toISOString().slice(0, 10);
 }
 
+/** A due date normally lies ahead, so a future one is never taken for a month-first date. */
+export const parseDueDate = (value: unknown) => parseSheetDate(value, "9999-12-31");
+
 // Notes that mean "nothing is pending".
 const NOTHING_PENDING = /^(-+|na|n\/a|nil|none|no|0|all\s+(the\s+)?(documents?|docs?)\s+(is\s+|are\s+)?(submitted|received|complete)d?\.?)$/i;
 

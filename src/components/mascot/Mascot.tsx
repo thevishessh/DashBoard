@@ -99,7 +99,7 @@ export function LoginMascot() {
   );
 }
 
-type Go = "forms" | "queue" | "complaints" | "verification";
+type Go = "forms" | "complaints" | "verification";
 type Task = { go: Go; count: number; label: string };
 
 type Forms = { students: SubmissionSummary[]; stale: boolean };
@@ -165,21 +165,18 @@ export default function Mascot({ name = "", pendingInSheet, onGo }: { name?: str
     if (open) return;
     setTasks(null);
     const visit = ++opened.current;
-    const [forms, queue, complaints] = await Promise.all([
+    const [forms, complaints] = await Promise.all([
       read<Forms>("/api/staff/forms"),
-      // The public count: the staff one also calls the next student to the desk.
-      read<{ queue: number[]; current: number | null }>("/api/queue"),
       read<{ requests: RequestRow[] }>("/api/staff/requests"),
     ]);
     const show = (f: Forms | null) => {
       if (visit !== opened.current) return; // closed and opened again since
       const all: Task[] = [
-        { go: "queue", count: queue ? queue.queue.length + (queue.current ? 1 : 0) : 0, label: "in the queue today" },
         { go: "forms", count: f?.students.filter((s) => s.status === "Pending").length ?? 0, label: "forms pending" },
         { go: "complaints", count: complaints?.requests.filter((r) => r.status === "Open").length ?? 0, label: "complaints open" },
         { go: "verification", count: pendingInSheet, label: "pending in the Sheet" },
       ];
-      setFailed(!f || !queue || !complaints);
+      setFailed(!f || !complaints);
       setTasks(all.filter((t) => t.count > 0));
     };
     show(forms);

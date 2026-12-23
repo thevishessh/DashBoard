@@ -7,6 +7,8 @@ Everything runs as **osd.registrar@culko.in**.
 - Apps Script project **"Form Submissions - Dashboard"** (script.google.com → My Projects). It is a standalone project
   that opens the response Sheet by `SHEET_ID` at the top of `Code.gs`.
 - Trigger: `onFormSubmit` on that Sheet. Each new response's files move into `<UID> - <Full Name>` in the root folder.
+- Trigger: `weeklyBackup`, every Monday 7 am: saves the dashboard's data to the Drive folder "Registrar dashboard backups".
+  Added by running **setupBackup** once (it needs the scopes in `appsscript.json`, so paste that file too).
 - Web App: Execute as Me, access Anyone (protected by the token). Its URL and token are `FORM_SCRIPT_URL` and
   `FORM_SCRIPT_TOKEN` in `.env.development.local` and in Vercel (Production, Secret).
 - The token is the Script Property `DASHBOARD_TOKEN` (Project Settings → Script Properties).

@@ -1,6 +1,6 @@
 "use server";
 import { UID_PATTERN } from "@/config/columns";
-import { getPublicStatus } from "@/lib/requests/repo";
+import { getPublicStatus, mayLookUp } from "@/lib/requests/repo";
 import { normaliseRef } from "@/lib/requests/validate";
 
 export type LookupState =
@@ -14,6 +14,7 @@ export async function lookupStatus(_prev: LookupState, form: FormData): Promise<
   const uid = String(form.get("uid") ?? "").trim().toUpperCase();
   if (!ref || !UID_PATTERN.test(uid)) return { kind: "problem", message: "Check the reference and the UID. Both are needed." };
   try {
+    if (!(await mayLookUp(uid))) return { kind: "problem", message: "Too many tries for this UID. Try again in an hour, or visit the Registrar Office." };
     const r = await getPublicStatus(ref, uid);
     if (!r) return { kind: "problem", message: "No request matches this reference and UID." };
     return { kind: "found", ...r };

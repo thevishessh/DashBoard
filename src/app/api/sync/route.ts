@@ -28,7 +28,8 @@ export async function POST(req: Request) {
     const modified = req.headers.get("x-file-modified");
     const label = `Google Drive${modified ? `, edited ${new Date(modified).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}` : ""}`;
     const result = parseWorkbook(wb, label);
-    const written = await syncStudents(result);
+    const started = new Date(req.headers.get("x-export-started") ?? "");
+    const written = await syncStudents(result, Number.isNaN(started.getTime()) ? undefined : started);
     invalidateData();
     return NextResponse.json({ ok: true, students: written });
   } catch (e) {

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { STATUS_BUCKETS, STATUS_LABELS } from "@/config/status";
 import type { StudentRow } from "@/lib/data/types";
 import { parsePendingDocs } from "@/lib/data/parse";
-import { normalizeStatus, toCsv } from "@/lib/metrics";
+import { normalizeStatus, toCsv, type Filters } from "@/lib/metrics";
 
 const fmtDay = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
@@ -37,11 +37,14 @@ export function StatusText({ raw }: { raw: string }) {
 
 export default function StudentTable({
   rows: allRows,
+  filters,
   onClear,
   pendingOnly = false,
   onPendingOnly,
 }: {
   rows: StudentRow[];
+  /** Behind `rows`: new filters go back to the first page, new data does not. */
+  filters: Filters;
   onClear: () => void;
   pendingOnly?: boolean;
   onPendingOnly?: (v: boolean) => void;
@@ -50,10 +53,10 @@ export default function StudentTable({
     () => (pendingOnly ? allRows.filter((r) => normalizeStatus(r.rawStatus) !== "Verified" && parsePendingDocs(r.pendingDocs).length > 0) : allRows),
     [allRows, pendingOnly],
   );
-  const [page, setPage] = useState(0);
+  const [wanted, setPage] = useState(0);
   const [size, setSize] = useState(25);
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "uid", dir: 1 });
-  useEffect(() => setPage(0), [rows, size, sort]);
+  useEffect(() => setPage(0), [filters, pendingOnly, size, sort]);
 
   const sorted = useMemo(() => {
     const val = (r: StudentRow) =>
@@ -62,6 +65,7 @@ export default function StudentTable({
   }, [rows, sort]);
 
   const pages = Math.max(1, Math.ceil(sorted.length / size));
+  const page = Math.min(wanted, pages - 1); // the list may have become shorter
   const slice = sorted.slice(page * size, page * size + size);
   const from = sorted.length === 0 ? 0 : page * size + 1;
   const to = Math.min(sorted.length, (page + 1) * size);

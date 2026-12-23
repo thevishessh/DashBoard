@@ -1,8 +1,12 @@
 import "server-only";
+import { STATUS_ALIASES } from "@/config/status";
 import { getSql } from "@/lib/db/client";
 import type { Period, Person, PersonRow, Profile, Tally, Work } from "./person";
 
 export type { Person } from "./person";
+
+/** Every spelling the dashboard counts as Verified. */
+const VERIFIED_WORDS = Object.keys(STATUS_ALIASES).filter((w) => STATUS_ALIASES[w] === "Verified");
 
 const toPerson = (r: Record<string, unknown>): Person => ({
   email: String(r.email),
@@ -62,13 +66,13 @@ export async function getProfile(email: string): Promise<Profile | null> {
       )
       SELECT
         count(*) FILTER (WHERE at >= date_trunc('day', today))::int AS today_all,
-        count(*) FILTER (WHERE at >= date_trunc('day', today) AND outcome = 'verified')::int AS today_verified,
+        count(*) FILTER (WHERE at >= date_trunc('day', today) AND outcome = ANY(${VERIFIED_WORDS}::text[]))::int AS today_verified,
         count(*) FILTER (WHERE at >= date_trunc('day', today) AND outcome = 'rejected')::int AS today_rejected,
         count(*) FILTER (WHERE at >= date_trunc('week', today))::int AS week_all,
-        count(*) FILTER (WHERE at >= date_trunc('week', today) AND outcome = 'verified')::int AS week_verified,
+        count(*) FILTER (WHERE at >= date_trunc('week', today) AND outcome = ANY(${VERIFIED_WORDS}::text[]))::int AS week_verified,
         count(*) FILTER (WHERE at >= date_trunc('week', today) AND outcome = 'rejected')::int AS week_rejected,
         count(*) FILTER (WHERE at >= date_trunc('month', today))::int AS month_all,
-        count(*) FILTER (WHERE at >= date_trunc('month', today) AND outcome = 'verified')::int AS month_verified,
+        count(*) FILTER (WHERE at >= date_trunc('month', today) AND outcome = ANY(${VERIFIED_WORDS}::text[]))::int AS month_verified,
         count(*) FILTER (WHERE at >= date_trunc('month', today) AND outcome = 'rejected')::int AS month_rejected
       FROM dated`,
     sql`

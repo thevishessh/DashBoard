@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { safeEqual } from "@/lib/auth/session";
 import { invalidateData } from "@/lib/data";
 import { getSql } from "@/lib/db/client";
-import { parseSheetDate } from "@/lib/data/parse";
+import { parseDueDate, parseSheetDate } from "@/lib/data/parse";
 import { validateRowsPayload, type LiveField } from "@/lib/sync/rows";
 
 export const dynamic = "force-dynamic";
@@ -40,12 +40,11 @@ export async function POST(req: Request) {
   if (!v.ok) return NextResponse.json({ error: v.error }, { status: 422 });
 
   // Dates may arrive as dd/mm/yyyy or ISO; store them as YYYY-MM-DD like the full sync does.
-  const asDate = new Set<LiveField>(["verifiedOn", "pendingDue"]);
   const col = (k: LiveField) =>
     v.rows.map((r) => {
       if (!(k in r.fields)) return null;
       const val = r.fields[k] as string;
-      return asDate.has(k) && val ? parseSheetDate(val) : val;
+      return k === "verifiedOn" ? parseSheetDate(val) : k === "pendingDue" ? parseDueDate(val) : val;
     });
   try {
     const sql = getSql();

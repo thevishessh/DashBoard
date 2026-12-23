@@ -6,8 +6,8 @@ export const PERIODS = ["today", "week", "month"] as const;
 export type Period = (typeof PERIODS)[number];
 export type Tally = { verified: number; rejected: number; all: number };
 
-/** One thing somebody did. `subject` is a UID, request number or token; never a student's name. */
-export type Work = { at: string; module: "verification" | "forms" | "queue" | "complaints"; subject: string; detail: string; outcome: string };
+/** One thing somebody did. `subject` is a UID or request number; never a student's name. */
+export type Work = { at: string; module: "verification" | "forms" | "complaints"; subject: string; detail: string; outcome: string };
 export type Profile = { person: Person; tally: Record<Period, Tally>; recent: Work[] };
 export type PersonRow = Person & { month: number };
 

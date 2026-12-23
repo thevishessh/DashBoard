@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getStaff } from "@/lib/auth/staff";
 import { loadData } from "@/lib/data";
+import { loadRecentEvents } from "@/lib/db/events";
 import { istToday } from "@/lib/metrics";
 import { buildSchoolReport, toBuffer } from "@/lib/reports/workbooks";
 
@@ -12,9 +13,9 @@ export async function GET(req: Request) {
   if (!(await getStaff())) return NextResponse.json({ error: "Not allowed." }, { status: 401 });
   const school = (new URL(req.url).searchParams.get("school") ?? "").slice(0, 200);
   try {
-    const { rows } = await loadData();
+    const [{ rows }, events] = await Promise.all([loadData(), loadRecentEvents()]);
     if (school && !rows.some((r) => r.institute === school)) return NextResponse.json({ error: "Unknown school." }, { status: 404 });
-    const file = await toBuffer(await buildSchoolReport(rows, school));
+    const file = await toBuffer(await buildSchoolReport(rows, school, events));
     const name = `Verification report - ${(school || "All schools").replace(/[^\w ().-]/g, "")} - ${istToday()}.xlsx`;
     return new NextResponse(new Uint8Array(file), {
       headers: {

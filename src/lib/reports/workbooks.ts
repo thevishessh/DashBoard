@@ -1,6 +1,7 @@
 import "server-only";
 import ExcelJS from "exceljs";
 import { parsePendingDocs } from "@/lib/data/parse";
+import { withCheckDates, type StatusEvent } from "@/lib/activity";
 import type { StudentRow } from "@/lib/data/types";
 import { getSql } from "@/lib/db/client";
 import { EXPORT_HEADERS, exportRow, type SubmissionSummary } from "@/lib/forms/submissions";
@@ -21,11 +22,11 @@ function table(ws: ExcelJS.Worksheet, startRow: number, headers: string[], rows:
   widths?.forEach((w, i) => (ws.getColumn(i + 1).width = Math.max(ws.getColumn(i + 1).width ?? 0, w)));
 }
 
-/** Verification report for one school (or all schools), for deans. */
-export async function buildSchoolReport(all: StudentRow[], school: string): Promise<ExcelJS.Workbook> {
+/** Verification report for one school (or all schools), for deans. `events` date the weekly counts, as on screen. */
+export async function buildSchoolReport(all: StudentRow[], school: string, events: StatusEvent[]): Promise<ExcelJS.Workbook> {
   const rows = school ? all.filter((r) => r.institute === school) : all;
   const k = kpis(rows);
-  const week = weeklyVerified(rows);
+  const week = weeklyVerified(withCheckDates(rows, events));
   const wb = new ExcelJS.Workbook();
   wb.creator = "Registrar Office dashboard";
 
@@ -81,14 +82,16 @@ export function buildSubmissionsReport(rows: SubmissionSummary[]): ExcelJS.Workb
   return wb;
 }
 
-/** Full backup of everything the dashboard stores (no workbook personal data beyond the allow-list). */
+/** Everything the dashboard stores except ID cards, which live in their own Sheet (no workbook personal data beyond the allow-list). */
 export async function buildBackup(): Promise<ExcelJS.Workbook> {
   const sql = getSql();
-  const [students, requests, history, changes] = await Promise.all([
+  const [students, requests, history, changes, staff, work] = await Promise.all([
     sql`SELECT * FROM students ORDER BY uid`,
     sql`SELECT * FROM requests ORDER BY id`,
     sql`SELECT * FROM request_events ORDER BY id`,
     sql`SELECT * FROM status_events ORDER BY id`,
+    sql`SELECT * FROM staff ORDER BY email`,
+    sql`SELECT * FROM staff_actions ORDER BY id`,
   ]);
   const wb = new ExcelJS.Workbook();
   wb.creator = "Registrar Office dashboard backup";
@@ -102,6 +105,8 @@ export async function buildBackup(): Promise<ExcelJS.Workbook> {
   add("Complaints", requests);
   add("Complaint history", history);
   add("Status changes", changes);
+  add("Staff", staff);
+  add("Staff work", work);
   return wb;
 }
 

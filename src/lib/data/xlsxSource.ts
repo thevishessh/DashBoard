@@ -10,7 +10,7 @@ import {
   UID_PATTERN,
   type MasterField,
 } from "@/config/columns";
-import { parseSheetDate } from "./parse";
+import { parseDueDate, parseSheetDate } from "./parse";
 import type { DataSource, LoadResult, StudentRow } from "./types";
 
 /** Plain text of any exceljs cell value (formula results, rich text, numbers...). */
@@ -84,7 +84,7 @@ export function findTabColumns(ws: ExcelJS.Worksheet) {
   return cols;
 }
 
-/** Reads the allow-listed data out of a loaded workbook (local file or a copy downloaded from Drive). */
+/** Reads the allow-listed data out of a loaded workbook (local file or the copy the Sheet's script sends). */
 export function parseWorkbook(wb: ExcelJS.Workbook, sourceLabel: string): LoadResult {
   {
 
@@ -93,7 +93,7 @@ export function parseWorkbook(wb: ExcelJS.Workbook, sourceLabel: string): LoadRe
     const tabStatus = new Map<string, Map<string, TabEntry>>();
     const anyTab = new Map<string, TabEntry>();
     for (const ws of wb.worksheets) {
-      if (NON_PROGRAM_SHEETS.includes(ws.name)) continue;
+      if (MASTER_SHEET.test(ws.name) || NON_PROGRAM_SHEETS.includes(ws.name)) continue;
       const cols = findTabColumns(ws);
       const map = new Map<string, TabEntry>();
       ws.eachRow({ includeEmpty: false }, (row, r) => {
@@ -104,7 +104,7 @@ export function parseWorkbook(wb: ExcelJS.Workbook, sourceLabel: string): LoadRe
           status: cellText(row.getCell(cols.status).value),
           pendingDocs: cols.pendingDocs ? cellText(row.getCell(cols.pendingDocs).value) : "",
           verifiedOn: cols.verifiedOn ? parseSheetDate(rawValue(row.getCell(cols.verifiedOn).value)) : "",
-          pendingDue: cols.pendingDue ? parseSheetDate(rawValue(row.getCell(cols.pendingDue).value)) : "",
+          pendingDue: cols.pendingDue ? parseDueDate(rawValue(row.getCell(cols.pendingDue).value)) : "",
         };
         map.set(uid, entry);
         if (!anyTab.has(uid)) anyTab.set(uid, entry);
@@ -113,8 +113,8 @@ export function parseWorkbook(wb: ExcelJS.Workbook, sourceLabel: string): LoadRe
     }
 
     // 2. Master sheet: only allow-listed columns, found by header text.
-    const master = wb.getWorksheet(MASTER_SHEET);
-    if (!master) throw new Error(`Sheet "${MASTER_SHEET}" not found in ${sourceLabel}`);
+    const master = wb.worksheets.find((ws) => MASTER_SHEET.test(ws.name));
+    if (!master) throw new Error(`No "Student As on ..." sheet found in ${sourceLabel}`);
     const colOf = {} as Record<MasterField, number>;
     const header = master.getRow(1);
     for (const [field, label] of Object.entries(MASTER_COLUMNS) as [MasterField, string][]) {
@@ -122,19 +122,21 @@ export function parseWorkbook(wb: ExcelJS.Workbook, sourceLabel: string): LoadRe
       header.eachCell((cell, col) => {
         if (!found && cellText(cell.value).toLowerCase() === label.toLowerCase()) found = col;
       });
-      if (!found) throw new Error(`Column "${label}" not found in "${MASTER_SHEET}"`);
+      if (!found) throw new Error(`Column "${label}" not found in "${master.name}"`);
       colOf[field] = found;
     }
 
     // Shared formulas only carry the formula on their master cell; remember tab per formula.
     const rows: StudentRow[] = [];
+    const seen = new Set<string>();
     let staleCacheRows = 0;
     let rowsWithoutProgramTab = 0;
     master.eachRow({ includeEmpty: false }, (row, rowNumber) => {
       if (rowNumber === 1) return;
       const get = (f: MasterField) => cellText(row.getCell(colOf[f]).value);
       const uid = get("uid").toUpperCase();
-      if (!uid) return;
+      if (!uid || seen.has(uid)) return; // a UID listed twice: the first row counts
+      seen.add(uid);
 
       const statusCell = row.getCell(colOf.cachedStatus);
       const sharedMaster = (statusCell.value as { sharedFormula?: string } | null)?.sharedFormula;
