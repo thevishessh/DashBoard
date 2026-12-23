@@ -102,10 +102,12 @@ export function LoginMascot() {
 type Go = "forms" | "queue" | "complaints" | "verification";
 type Task = { go: Go; count: number; label: string };
 
-async function countOf<T>(url: string, count: (body: T) => number): Promise<number | null> {
+type Forms = { students: SubmissionSummary[]; stale: boolean };
+
+async function read<T>(url: string): Promise<T | null> {
   try {
     const res = await fetch(url, { cache: "no-store" });
-    return res.ok ? count(await res.json()) : null;
+    return res.ok ? await res.json() : null;
   } catch {
     return null;
   }
@@ -119,6 +121,7 @@ export default function Mascot({ name = "", pendingInSheet, onGo }: { name?: str
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [still, setStill] = useState(false);
+  const opened = useRef(0);
   const word = words[0] ?? "";
   const hello = word.startsWith("Hello");
 
@@ -138,11 +141,12 @@ export default function Mascot({ name = "", pendingInSheet, onGo }: { name?: str
   useEffect(() => {
     if (!word) return;
     // The same word again (two documents verified in a row) repeats its gesture.
-    for (const a of look.current?.getAnimations({ subtree: true }) ?? [])
-      if (a instanceof CSSAnimation && GESTURES.includes(a.animationName)) a.play();
+    if (!still)
+      for (const a of look.current?.getAnimations({ subtree: true }) ?? [])
+        if (a instanceof CSSAnimation && GESTURES.includes(a.animationName)) a.play();
     const t = window.setTimeout(() => setWords((q) => q.slice(1)), hello ? HELLO_MS : WORD_MS);
     return () => window.clearTimeout(t);
-  }, [words, word, hello, look]);
+  }, [words, word, hello, look, still]);
 
   useEffect(() => {
     if (!open) return;
@@ -160,20 +164,27 @@ export default function Mascot({ name = "", pendingInSheet, onGo }: { name?: str
     setOpen(!open);
     if (open) return;
     setTasks(null);
+    const visit = ++opened.current;
     const [forms, queue, complaints] = await Promise.all([
-      countOf<{ students: SubmissionSummary[] }>("/api/staff/forms", (b) => b.students.filter((s) => s.status === "Pending").length),
+      read<Forms>("/api/staff/forms"),
       // The public count: the staff one also calls the next student to the desk.
-      countOf<{ queue: number[]; current: number | null }>("/api/queue", (b) => b.queue.length + (b.current ? 1 : 0)),
-      countOf<{ requests: RequestRow[] }>("/api/staff/requests", (b) => b.requests.filter((r) => r.status === "Open").length),
+      read<{ queue: number[]; current: number | null }>("/api/queue"),
+      read<{ requests: RequestRow[] }>("/api/staff/requests"),
     ]);
-    setFailed([forms, queue, complaints].includes(null));
-    const all: Task[] = [
-      { go: "queue", count: queue ?? 0, label: "in the queue today" },
-      { go: "forms", count: forms ?? 0, label: "forms pending" },
-      { go: "complaints", count: complaints ?? 0, label: "complaints open" },
-      { go: "verification", count: pendingInSheet, label: "pending in the Sheet" },
-    ];
-    setTasks(all.filter((t) => t.count > 0));
+    const show = (f: Forms | null) => {
+      if (visit !== opened.current) return; // closed and opened again since
+      const all: Task[] = [
+        { go: "queue", count: queue ? queue.queue.length + (queue.current ? 1 : 0) : 0, label: "in the queue today" },
+        { go: "forms", count: f?.students.filter((s) => s.status === "Pending").length ?? 0, label: "forms pending" },
+        { go: "complaints", count: complaints?.requests.filter((r) => r.status === "Open").length ?? 0, label: "complaints open" },
+        { go: "verification", count: pendingInSheet, label: "pending in the Sheet" },
+      ];
+      setFailed(!f || !queue || !complaints);
+      setTasks(all.filter((t) => t.count > 0));
+    };
+    show(forms);
+    // A saved list answered at once; correct the count from the newest one. If that fails, the saved count stays.
+    if (forms?.stale) show((await read<Forms>("/api/staff/forms?fresh=1")) ?? forms);
   }
 
   const toggleStill = () => {

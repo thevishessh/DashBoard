@@ -113,8 +113,9 @@
     .veri-menu { right: auto; left: calc(100% + 56px); bottom: 0; }
   }
   .veri--still .veri-look { transform: none; }
-  .veri--still, .veri--still * { animation-play-state: paused; }
-  .veri--still .veri-lids { animation: none; }
+  /* !important: the gestures above are more specific and would start again with each word */
+  .veri--still, .veri--still * { animation-play-state: paused !important; }
+  .veri--still :is(.veri-lids, .veri-bubble) { animation: none; }
 }
 
 @keyframes veri-hop {

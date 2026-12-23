@@ -74,8 +74,9 @@ export default function Dashboard({
   const [view, setView] = useState<ModuleId>(initialView === "profile" && !me ? "overview" : initialView);
   const [tab, setTab] = useState<VerificationTab>(initialTab);
   const [pendingOnly, setPendingOnly] = useState(false);
-  const [inboxStatus, setInboxStatus] = useState<RequestStatus | "">("Open");
-  const [formStatus, setFormStatus] = useState<OverallStatus | "">("");
+  // Objects, so picking the same status again still applies it to a list whose filter was changed since.
+  const [inboxPick, setInboxPick] = useState<{ status: RequestStatus | "" }>({ status: "Open" });
+  const [formPick, setFormPick] = useState<{ status: OverallStatus | "" }>({ status: "" });
   const [filters, setFilters] = useState<Filters>(() => pruneFilters(rows, initialFilters));
   const deferred = useDeferredValue(filters);
 
@@ -118,9 +119,9 @@ export default function Dashboard({
 
   // `pick` is a complaint or form status, or a filter for the verification screen.
   const open = (v: "verification" | "complaints" | "id-cards" | "forms" | "queue", pick?: string | Filters) => {
-    if (v === "complaints") setInboxStatus((pick as RequestStatus) ?? "Open");
+    if (v === "complaints") setInboxPick({ status: (pick as RequestStatus) ?? "Open" });
     if (v === "verification") setFilters(typeof pick === "object" ? pick : {});
-    if (v === "forms") setFormStatus((pick as OverallStatus) ?? "");
+    if (v === "forms") setFormPick({ status: (pick as OverallStatus) ?? "" });
     setView(v);
     window.scrollTo({ top: 0 });
   };
@@ -128,7 +129,15 @@ export default function Dashboard({
   return (
     <div className="deck min-h-dvh gap-5 p-3 sm:p-4 lg:flex">
       <LiveUpdates since={audit.loadedAt} />
-      <Sidebar active={view} onSelect={(v) => (setFormStatus(""), setView(v))} person={me?.name} canSignOut={canSignOut} />
+      <Sidebar
+        active={view}
+        onSelect={(v) => {
+          if (v !== view) setFormPick({ status: "" });
+          setView(v);
+        }}
+        person={me?.name}
+        canSignOut={canSignOut}
+      />
 
       <Mascot
         name={me?.name}
@@ -162,7 +171,7 @@ export default function Dashboard({
                 </a>
               </header>
               <div className="mt-8">
-                <FormSubmissions key={formStatus} signedInAs={me?.name} initialStatus={formStatus} />
+                <FormSubmissions signedInAs={me?.name} pick={formPick} />
               </div>
             </>
           )}
@@ -218,7 +227,7 @@ export default function Dashboard({
                 </a>
               </header>
               <div className="mt-8">
-                <ComplaintsInbox key={inboxStatus} initialStatus={inboxStatus} />
+                <ComplaintsInbox pick={inboxPick} />
               </div>
             </>
           )}

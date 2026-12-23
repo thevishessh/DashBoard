@@ -186,13 +186,16 @@ function useStaffRows<T>(url: string, field: string, failed: string): Load<T> {
   const [load, setLoad] = useState<Load<T>>({ kind: "loading" });
   useEffect(() => {
     let live = true;
-    fetch(url, { cache: "no-store" })
-      .then(async (res) => {
-        const body = await res.json().catch(() => ({}));
-        if (!live) return;
-        setLoad(res.ok ? { kind: "ready", rows: body[field] ?? [] } : { kind: "error", message: body.error ?? failed });
-      })
-      .catch(() => live && setLoad({ kind: "error", message: `No connection. ${failed}` }));
+    const read = async (fresh: boolean) => {
+      const res = await fetch(fresh ? `${url}?fresh=1` : url, { cache: "no-store" });
+      const body = await res.json().catch(() => ({}));
+      if (!live) return;
+      if (res.ok) setLoad({ kind: "ready", rows: body[field] ?? [] });
+      else if (!fresh) setLoad({ kind: "error", message: body.error ?? failed });
+      // A saved list is on screen; get the newest behind it. If that fails, the saved one stays.
+      if (res.ok && body.stale && !fresh) read(true).catch(() => {});
+    };
+    read(false).catch(() => live && setLoad({ kind: "error", message: `No connection. ${failed}` }));
     return () => {
       live = false;
     };

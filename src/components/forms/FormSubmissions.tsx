@@ -43,15 +43,25 @@ async function getJson(url: string, init?: RequestInit) {
 // Last list seen, kept while the dashboard is open: reopening the module shows it at once and refreshes quietly.
 let lastList: SubmissionSummary[] | null = null;
 
-/** `signedInAs` is the person's own name; without personal sign-in they type it. */
-export default function FormSubmissions({ signedInAs = "", initialStatus = "" }: { signedInAs?: string; initialStatus?: OverallStatus | "" }) {
+/** `signedInAs` is the person's own name; without personal sign-in they type it. A new `pick` shows that status and leaves an open student as it is. */
+export default function FormSubmissions({ signedInAs = "", pick }: { signedInAs?: string; pick: { status: OverallStatus | "" } }) {
   const [typed, setTyped] = useState("");
   const staff = signedInAs || typed;
   const [list, setList] = useState<Load<SubmissionSummary[]>>(() => (lastList ? { kind: "ready", data: lastList } : { kind: "loading" }));
   const [student, setStudent] = useState<Load<SubmissionDetail>>({ kind: "idle" });
   const [uid, setUid] = useState("");
-  const [filters, setFilters] = useState<SubmissionFilters>(initialStatus ? { status: initialStatus } : {});
+  const [filters, setFilters] = useState<SubmissionFilters>(pick);
   const [limit, setLimit] = useState(PAGE);
+  const [picked, setPicked] = useState(pick);
+  if (picked !== pick) {
+    setPicked(pick);
+    setFilters(pick);
+    setLimit(PAGE);
+  }
+  // An open student sits above the list, so bring the list into view.
+  useEffect(() => {
+    if (pick.status && document.getElementById("student-head")) document.getElementById("sub-counts")?.scrollIntoView();
+  }, [pick]);
 
   useEffect(() => {
     try {

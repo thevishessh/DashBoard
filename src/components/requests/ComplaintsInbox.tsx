@@ -12,9 +12,15 @@ const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { tim
 const fmtTime = (iso: string) =>
   new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 
-export default function ComplaintsInbox({ initialStatus = "Open" }: { initialStatus?: RequestStatus | "" }) {
+/** A new `pick` shows that status, also when it is the same one as before. */
+export default function ComplaintsInbox({ pick }: { pick: { status: RequestStatus | "" } }) {
   const [load, setLoad] = useState<Load>({ kind: "loading" });
-  const [filters, setFilters] = useState<InboxFilters>({ status: initialStatus });
+  const [filters, setFilters] = useState<InboxFilters>(pick);
+  const [picked, setPicked] = useState(pick);
+  if (picked !== pick) {
+    setPicked(pick);
+    setFilters(pick);
+  }
   const [openId, setOpenId] = useState<number | null>(null);
 
   const fetchAll = useCallback(async () => {
