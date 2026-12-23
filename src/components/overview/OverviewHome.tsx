@@ -1,293 +1,384 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { STATUS_LABELS } from "@/config/status";
+import { REQUEST_COLORS, STATUS_COLORS } from "@/config/status";
 import type { StudentRow } from "@/lib/data/types";
-import { bySchool, kpis, weeklyVerified } from "@/lib/metrics";
+import { bySchool, dailyVerified, kpis, missingDocuments, verifiedRate, weeklyVerified, type Filters } from "@/lib/metrics";
 import type { RequestRow } from "@/lib/requests/repo";
 import { complaintStats } from "@/lib/requests/inbox";
 import { byProgramme, countCards, type IdCard } from "@/lib/idcards/cards";
+import { countByOverall, type SubmissionSummary } from "@/lib/forms/submissions";
 import CountUp from "@/components/ui/CountUp";
-import { STAGE_PARTS, StageBar } from "@/components/idcards/IdCards";
+import Ring, { type Part } from "@/components/ui/Ring";
 import StatusBar from "@/components/ui/StatusBar";
+import Trend from "@/components/ui/Trend";
 
-type Load = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; rows: RequestRow[] };
-type CardLoad = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; cards: IdCard[] };
-type Open = (view: "verification" | "complaints" | "id-cards", status?: string) => void;
+type Open = (view: "verification" | "complaints" | "id-cards" | "forms", pick?: string | Filters) => void;
+type Load<T> = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; rows: T[] };
+
+const TREND_DAYS = 45;
+const DONE = STATUS_COLORS.Verified;
+const ACTIVE = STATUS_COLORS.Pending;
+const REST = STATUS_COLORS["Not Verified"];
+const ALERT = STATUS_COLORS.Unknown;
 
 const n = (v: number) => v.toLocaleString("en-IN");
+/** Whole per cent; one decimal under 10, so 2 of 748 does not read as 0%. */
+const pct = (v: number, total: number) => (total ? Number(((v / total) * 100).toFixed(v / total < 0.1 ? 1 : 0)) : 0);
 
-/** The home screen: one block per module. Each block is its name, four headline cards and a details panel. */
+/** The home screen: verification first, then where it stands by school, then one panel for each other module. */
 export default function OverviewHome({ students, onOpen }: { students: StudentRow[]; onOpen: Open }) {
   return (
-    <div className="grid grid-cols-1 gap-10">
-      <VerificationBlock students={students} onOpen={onOpen} />
-      <ComplaintsBlock onOpen={onOpen} />
-      <IdCardsBlock onOpen={onOpen} />
+    <div className="grid grid-cols-1 gap-5">
+      <VerificationPanel students={students} onOpen={onOpen} />
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]">
+        <SchoolsPanel students={students} onOpen={onOpen} />
+        <DocumentsPanel students={students} />
+      </div>
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 2xl:grid-cols-3">
+        <FormsPanel onOpen={onOpen} />
+        <ComplaintsPanel onOpen={onOpen} />
+        <IdCardsPanel onOpen={onOpen} />
+      </div>
     </div>
   );
 }
 
-/** A module block: its name and open button, then its cards and details. */
-function Block({ id, title, sub, button, primary = false, onOpen, children }: { id: string; title: string; sub: string; button: string; primary?: boolean; onOpen: () => void; children: React.ReactNode }) {
+function Panel({ id, title, sub, button, primary = false, onOpen, lit = false, className = "", children }: { id: string; title: string; sub: string; button?: string; primary?: boolean; onOpen?: () => void; lit?: boolean; className?: string; children: React.ReactNode }) {
   return (
-    <section aria-labelledby={`${id}-head`} className="min-w-0 space-y-3 md:space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3 px-1">
-        <div className="min-w-0">
-          <h2 id={`${id}-head`} className="text-[22px]">
+    <section aria-labelledby={`${id}-head`} className={`panel flex min-w-0 flex-col p-5 md:p-6 ${lit ? "panel--lit" : ""} ${className}`}>
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+        <div className="min-w-0 flex-1 basis-56">
+          <h2 id={`${id}-head`} className="text-lg">
             {title}
           </h2>
-          <p className="mt-1 text-sm text-muted">{sub}</p>
+          <p className="mt-1.5 text-sm text-muted">{sub}</p>
         </div>
-        <button type="button" className={`btn whitespace-nowrap ${primary ? "btn--primary" : ""}`} onClick={onOpen}>
-          {button}
-        </button>
+        {button && (
+          <button type="button" className={`btn shrink-0 ${primary ? "btn--primary" : ""}`} onClick={onOpen}>
+            {button}
+          </button>
+        )}
       </div>
       {children}
     </section>
   );
 }
 
-type Stat = { kpi: string; title: string; value: number; note: string; hero?: boolean; open: () => void; openLabel: string };
-
-/** Four headline counts as cards, the first on the green hero card. Each arrow opens the module. */
-function StatRow({ cards }: { cards: Stat[] }) {
-  return (
-    <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
-      {cards.map((c) => (
-        <article key={c.kpi} className={`panel lift flex min-h-[150px] min-w-0 flex-col p-[18px] sm:p-5 xl:min-h-[164px] ${c.hero ? "panel--hero" : ""}`}>
-          <div className="flex items-start justify-between gap-2.5">
-            <h3 className="text-[14.5px] font-medium tracking-[-0.015em] sm:text-[16.5px]">{c.title}</h3>
-            <button
-              type="button"
-              onClick={c.open}
-              aria-label={c.openLabel}
-              className={`grid size-[30px] shrink-0 place-items-center rounded-full transition-transform duration-300 hover:rotate-45 sm:size-[38px] ${
-                c.hero ? "bg-accent-ink text-accent-deep" : "shadow-[inset_0_0_0_1.5px_currentColor]"
-              }`}
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 sm:size-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                <path d="M7 17 17 7M7 7h10v10" />
-              </svg>
-            </button>
-          </div>
-          <p className="mt-auto mb-2 pt-3 text-[40px] font-semibold leading-none tracking-[-0.04em] tabular-nums sm:text-[48px]" data-kpi={c.kpi}>
-            <span className="kpi-value">
-              <CountUp value={c.value} />
-            </span>
-          </p>
-          <p className={`text-[11.5px] sm:text-[13px] ${c.hero ? "text-accent-wash" : "text-muted"}`}>{c.note}</p>
-        </article>
-      ))}
-    </div>
-  );
+function Swatch({ color }: { color: string }) {
+  return <span aria-hidden="true" className="inline-block size-2.5 shrink-0 rounded-[3px]" style={{ backgroundColor: color }} />;
 }
 
-/** The details panel under a row: a main column and a ranked list on the right. */
-function Details({ children, side }: { children: React.ReactNode; side?: React.ReactNode }) {
-  return (
-    <div className="panel grid min-w-0 grid-cols-1 gap-8 p-5 md:p-7 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12">
-      <div className="min-w-0">{children}</div>
-      {side && <div className="min-w-0 lg:border-l lg:border-rule lg:pl-12">{side}</div>}
-    </div>
-  );
-}
-
-function Ranked({ title, rows }: { title: string; rows: { name: string; value: number }[] }) {
-  return (
-    <>
-      <h4 className="text-sm font-medium text-muted">{title}</h4>
-      <ul className="mt-3 divide-y divide-rule border-y border-rule text-sm">
-        {rows.map((r) => (
-          <li key={r.name} className="flex items-baseline gap-3 py-3">
-            <span className="min-w-0 flex-1 truncate text-ink-2" title={r.name}>
-              {r.name}
-            </span>
-            <span className="text-lg font-semibold tabular-nums text-ink">{n(r.value)}</span>
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-}
-
-function Skeleton() {
-  return (
-    <div aria-busy="true" className="panel space-y-3 p-5 md:p-7">
-      <div className="h-6 rounded-[4px] bg-paper-2" />
-      <div className="h-20 rounded-input bg-paper-2" />
-    </div>
-  );
-}
-
-function Failed({ message }: { message: string }) {
-  return (
-    <p role="alert" className="panel p-5 text-sm text-error md:p-7">
-      {message}
-    </p>
-  );
-}
-
-function VerificationBlock({ students, onOpen }: { students: StudentRow[]; onOpen: Open }) {
+function VerificationPanel({ students, onOpen }: { students: StudentRow[]; onOpen: Open }) {
   const k = useMemo(() => kpis(students), [students]);
   const week = useMemo(() => weeklyVerified(students), [students]);
-  const mostPending = useMemo(
-    () =>
-      bySchool(students)
-        .filter((s) => s.Pending > 0)
-        .sort((a, b) => b.Pending - a.Pending)
-        .slice(0, 3),
-    [students],
-  );
-  const open = () => onOpen("verification");
-  const lbl = (t: string) => `Open document verification: ${t}`;
+  const trend = useMemo(() => dailyVerified(students, TREND_DAYS), [students]);
   const review = k.counts.Unknown + k.counts.Blank;
+  const figures: (Part & { note: string; pick: Filters })[] = [
+    { key: "Verified", label: "Verified", value: k.counts.Verified, color: DONE, note: `${week.thisWeek} this week, ${week.lastWeek} last week`, pick: { status: "Verified" } },
+    { key: "Pending", label: "Pending", value: k.counts.Pending, color: ACTIVE, note: "Documents in, check not finished", pick: { status: "Pending" } },
+    { key: "Not Verified", label: "Not verified", value: k.counts["Not Verified"], color: REST, note: "Not checked yet", pick: { status: "Not Verified" } },
+    { key: "Needs review", label: "Needs review", value: review, color: ALERT, note: "No status, or an unknown word", pick: { status: k.counts.Blank >= k.counts.Unknown ? "Blank" : "Unknown" } },
+  ];
 
   return (
-    <Block id="ov-verification" title="Document verification" sub="Student documents checked by the office, from the verification Sheet" button="Open document verification" primary onOpen={open}>
-      <StatRow
-        cards={[
-          { kpi: "Total", title: "Total students", value: k.total, note: `${k.percent.Verified}% verified so far`, hero: true, open, openLabel: lbl("total students") },
-          { kpi: "Verified", title: STATUS_LABELS.Verified, value: k.counts.Verified, note: `${week.thisWeek} this week, ${week.lastWeek} last week`, open, openLabel: lbl("verified") },
-          { kpi: "Pending", title: STATUS_LABELS.Pending, value: k.counts.Pending, note: "Documents in, check not finished", open, openLabel: lbl("pending") },
-          { kpi: "Not Verified", title: STATUS_LABELS["Not Verified"], value: k.counts["Not Verified"], note: "Not checked yet", open, openLabel: lbl("not verified") },
-        ]}
-      />
-      <Details side={mostPending.length > 0 && <Ranked title="Most pending, by school" rows={mostPending.map((s) => ({ name: s.group, value: s.Pending }))} />}>
-        <p className="text-ink-2">
-          <b className="font-semibold text-ink">{n(k.counts.Verified)}</b> verified of <b className="font-semibold text-ink">{n(k.total)}</b> students, {k.percent.Verified}%.{" "}
-          <b className="font-semibold text-ink">{week.thisWeek}</b> newly verified this week (last week {week.lastWeek}).
-        </p>
-        <div className="mt-5">
-          <StatusBar counts={k.counts} total={k.total} thick />
-        </div>
-        <p className="mt-5 border-t border-rule pt-4 text-sm text-ink-2">
-          <b className="font-semibold text-ink" data-kpi="Needs review">{n(review)}</b> need review: no status in the Sheet, or a word the dashboard does not know.
-        </p>
-      </Details>
-    </Block>
-  );
-}
-
-function ComplaintsBlock({ onOpen }: { onOpen: Open }) {
-  const [load, setLoad] = useState<Load>({ kind: "loading" });
-
-  useEffect(() => {
-    let live = true;
-    fetch("/api/staff/requests", { cache: "no-store" })
-      .then(async (res) => {
-        const body = await res.json().catch(() => ({}));
-        if (!live) return;
-        if (!res.ok) setLoad({ kind: "error", message: body.error ?? "Requests could not be loaded." });
-        else setLoad({ kind: "ready", rows: body.requests });
-      })
-      .catch(() => live && setLoad({ kind: "error", message: "No connection to the requests database." }));
-    return () => {
-      live = false;
-    };
-  }, []);
-
-  const s = useMemo(() => (load.kind === "ready" ? complaintStats(load.rows) : null), [load]);
-  const by = (st: "Open" | "In progress" | "Resolved" | "Closed") => s?.byStatus[st] ?? 0;
-  const awaiting = by("Open") + by("In progress");
-  const go = (st?: string) => () => onOpen("complaints", st);
-  const lbl = (t: string) => `Open complaints and requests: ${t}`;
-
-  return (
-    <Block id="ov-complaints" title="Complaints and requests" sub="Raised by students through the QR form" button="Open complaints and requests" onOpen={go()}>
-      <StatRow
-        cards={[
-          { kpi: "awaiting", title: "Awaiting action", value: awaiting, note: s ? `${s.lastWeek} raised in the last 7 days` : "Loading", hero: true, open: go("Open"), openLabel: lbl("awaiting action") },
-          { kpi: "Open", title: "Open", value: by("Open"), note: "Not picked up yet", open: go("Open"), openLabel: lbl("open") },
-          { kpi: "In progress", title: "In progress", value: by("In progress"), note: "Being worked on", open: go("In progress"), openLabel: lbl("in progress") },
-          { kpi: "Resolved", title: "Resolved", value: by("Resolved"), note: `${by("Closed")} closed as well`, open: go("Resolved"), openLabel: lbl("resolved") },
-        ]}
-      />
-      {load.kind === "loading" && <Skeleton />}
-      {load.kind === "error" && <Failed message={load.message} />}
-      {s && s.total === 0 && (
-        <div className="panel p-5 md:p-7">
-          <p className="text-ink">No requests yet.</p>
-          <p className="mt-1 text-sm text-muted">Print the QR poster and put it where students can scan it.</p>
-          <a href="/qr" className="btn btn--quiet mt-4">
-            Open the QR poster
-          </a>
-        </div>
-      )}
-      {s && s.total > 0 && (
-        <Details side={<Ranked title="Awaiting action, by category" rows={s.byCategory.slice(0, 5).map((c) => ({ name: c.category, value: c.open }))} />}>
-          <p className="text-ink-2">
-            <b className="font-semibold text-ink">{n(s.total)}</b> requests in all: {n(by("Open"))} open, {n(by("In progress"))} in progress, {n(by("Resolved"))} resolved and {n(by("Closed"))} closed.
+    <Panel id="ov-verification" lit title="Document verification" sub="Student documents checked by the office, from the verification Sheet" button="Open verification" primary onOpen={() => onOpen("verification")}>
+      <div className="mt-6 grid grid-cols-1 items-center gap-8 lg:grid-cols-[260px_minmax(0,1fr)] xl:gap-12">
+        <Ring parts={figures} name="Students by verification status" className="mx-auto w-full max-w-[260px]">
+          <p className="font-display text-[3.25rem] font-semibold leading-none tabular-nums">{k.percent.Verified}%</p>
+          <p className="mt-2 text-sm text-ink-2">verified</p>
+          <p className="mt-1 text-sm text-muted" data-kpi="Total">
+            of <span className="kpi-value text-ink">{n(k.total)}</span> students
           </p>
-          <p className="mt-4 border-t border-rule pt-4 text-sm text-ink-2">
-            {s.waitingOver3Days > 0 ? (
-              <>
-                <b className="font-semibold text-ink">{s.waitingOver3Days}</b> waiting more than 3 days, the oldest for <b className="font-semibold text-ink">{s.oldestOpenDays} days</b>.
-              </>
-            ) : awaiting > 0 ? (
-              "Nothing has waited more than 3 days."
-            ) : (
-              "Every request has been answered."
-            )}
-          </p>
-        </Details>
-      )}
-    </Block>
-  );
-}
-
-function IdCardsBlock({ onOpen }: { onOpen: Open }) {
-  const [load, setLoad] = useState<CardLoad>({ kind: "loading" });
-
-  useEffect(() => {
-    let live = true;
-    fetch("/api/staff/id-cards", { cache: "no-store" })
-      .then(async (res) => {
-        const body = await res.json().catch(() => ({}));
-        if (!live) return;
-        setLoad(res.ok ? { kind: "ready", cards: body.cards ?? [] } : { kind: "error", message: body.error ?? "ID cards could not be loaded." });
-      })
-      .catch(() => live && setLoad({ kind: "error", message: "No connection. ID cards could not be loaded." }));
-    return () => {
-      live = false;
-    };
-  }, []);
-
-  const cards = useMemo(() => (load.kind === "ready" ? load.cards : []), [load]);
-  const c = useMemo(() => (load.kind === "ready" ? countCards(cards) : null), [load, cards]);
-  const toPrint = useMemo(() => byProgramme(cards).filter((p) => p.notPrinted > 0).slice(0, 3), [cards]);
-  const open = () => onOpen("id-cards");
-  const lbl = (t: string) => `Open ID cards: ${t}`;
-  const pct = (v: number) => (c && c.total ? Math.round((v / c.total) * 100) : 0);
-
-  return (
-    <Block id="ov-id-cards" title="ID cards" sub="Printing and delivery of student ID cards, from the ID card Sheet" button="Open ID cards" onOpen={open}>
-      <StatRow
-        cards={[
-          { kpi: "Cards", title: "All ID cards", value: c?.total ?? 0, note: c ? `${pct(c.delivered)}% delivered so far` : "Loading", hero: true, open, openLabel: lbl("all ID cards") },
-          { kpi: "delivered", title: "Delivered", value: c?.delivered ?? 0, note: "Handed to the department", open, openLabel: lbl("delivered") },
-          { kpi: "printed", title: "Printed", value: c?.printed ?? 0, note: "Printed, not delivered yet", open, openLabel: lbl("printed, not delivered") },
-          { kpi: "notPrinted", title: "Not printed", value: c?.notPrinted ?? 0, note: "Still to print", open, openLabel: lbl("not printed") },
-        ]}
-      />
-      {load.kind === "loading" && <Skeleton />}
-      {load.kind === "error" && <Failed message={load.message} />}
-      {c && c.total === 0 && <p className="panel p-5 text-ink md:p-7">No ID card data yet. It arrives from the ID card Sheet within 5 minutes.</p>}
-      {c && c.total > 0 && (
-        <Details side={toPrint.length > 0 && <Ranked title="Most cards still to print, by programme" rows={toPrint.map((p) => ({ name: p.programme, value: p.notPrinted }))} />}>
-          <StageBar c={c} thick name="All cards" />
-          <ul aria-label="Legend" className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-2">
-            {STAGE_PARTS.map((p) => (
-              <li key={p.key} className="flex items-center gap-2">
-                <span aria-hidden="true" className="inline-block size-3 rounded-[3px]" style={{ backgroundColor: p.color }} />
-                {p.label}{" "}
-                <span className="tabular-nums text-ink">
-                  {n(c[p.key])} ({pct(c[p.key])}%)
-                </span>
+        </Ring>
+        <div className="min-w-0">
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-3 xl:grid-cols-4">
+            {figures.map((f) => (
+              <li key={f.key}>
+                <button type="button" onClick={() => onOpen("verification", f.pick)} className="row-link -mx-2 block w-[calc(100%+1rem)] rounded-input px-2 py-1.5 text-left">
+                  <span className="flex items-center gap-2 text-sm text-ink-2">
+                    <Swatch color={f.color} />
+                    {f.label}
+                  </span>
+                  <span className="mt-1.5 block font-display text-[2.25rem] font-semibold leading-none tabular-nums" data-kpi={f.key}>
+                    <span className="kpi-value">
+                      <CountUp value={f.value} />
+                    </span>
+                  </span>
+                  <span className="mt-1.5 block text-xs text-muted">{f.note}</span>
+                </button>
               </li>
             ))}
           </ul>
-        </Details>
+          <h3 className="mt-6 mb-2 max-w-none text-sm">
+            Students verified so far, last {TREND_DAYS} days
+            {trend.undated > 0 && <span className="font-body text-muted">, without {n(trend.undated)} that have no date in the Sheet</span>}
+          </h3>
+          <Trend points={trend.series.map((p) => ({ date: p.date, value: p.total, added: p.verified }))} name="Students verified so far, by day" unit="verified" />
+        </div>
+      </div>
+    </Panel>
+  );
+}
+
+function SchoolsPanel({ students, onOpen }: { students: StudentRow[]; onOpen: Open }) {
+  const schools = useMemo(() => bySchool(students).sort((a, b) => verifiedRate(b) - verifiedRate(a) || b.total - a.total), [students]);
+  return (
+    <Panel id="ov-schools" title="Verification by school" sub="Highest share verified first. Choose a school to see its students.">
+      <ul className="mt-4 grid grow auto-rows-fr">
+        {schools.map((s) => (
+          <li key={s.group} className="grid">
+            <button
+              type="button"
+              onClick={() => onOpen("verification", { institute: s.group })}
+              className="row-link -mx-2 grid grid-cols-[minmax(0,1fr)_auto_3.25rem] items-center gap-x-4 gap-y-1.5 rounded-input px-2 py-1.5 text-left text-sm md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_5.5rem_3.25rem]"
+            >
+              <span className="truncate text-ink-2" title={s.group}>
+                {s.group}
+              </span>
+              <span className="max-md:order-last max-md:col-span-3">
+                <StatusBar counts={s} total={s.total} />
+              </span>
+              <span className="text-right tabular-nums text-muted">
+                {n(s.Verified)} of {n(s.total)}
+              </span>
+              <span className="text-right font-display font-semibold tabular-nums text-ink">{verifiedRate(s)}%</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
+function DocumentsPanel({ students }: { students: StudentRow[] }) {
+  const docs = useMemo(() => missingDocuments(students).slice(0, 10), [students]);
+  return (
+    <Panel id="ov-documents" title="Documents holding students back" sub="Students not verified yet, by the document they still owe">
+      {docs.length === 0 ? <p className="mt-5 text-sm text-ink-2">No pending documents are noted in the Sheet.</p> : <Bars rows={docs.map((d) => ({ name: d.doc, value: d.students }))} color={ACTIVE} />}
+    </Panel>
+  );
+}
+
+/** Ranked amounts on one scale, the figure beside each bar. */
+function Bars({ rows, color }: { rows: { name: string; value: number }[]; color: string }) {
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  return (
+    <ul className="mt-4 grid grow auto-rows-fr gap-y-2 text-sm">
+      {rows.map((r) => (
+        <li key={r.name} className="grid content-center gap-1.5">
+          <span className="flex items-baseline justify-between gap-3">
+            <span className="min-w-0 truncate text-ink-2" title={r.name}>
+              {r.name}
+            </span>
+            <span className="font-display font-semibold tabular-nums text-ink">{n(r.value)}</span>
+          </span>
+          <span aria-hidden="true" className="block h-1.5 rounded-[3px] bg-paper-3">
+            <span className="block h-full rounded-[3px]" style={{ width: `${(r.value / max) * 100}%`, backgroundColor: color }} />
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function useStaffRows<T>(url: string, field: string, failed: string): Load<T> {
+  const [load, setLoad] = useState<Load<T>>({ kind: "loading" });
+  useEffect(() => {
+    let live = true;
+    fetch(url, { cache: "no-store" })
+      .then(async (res) => {
+        const body = await res.json().catch(() => ({}));
+        if (!live) return;
+        setLoad(res.ok ? { kind: "ready", rows: body[field] ?? [] } : { kind: "error", message: body.error ?? failed });
+      })
+      .catch(() => live && setLoad({ kind: "error", message: `No connection. ${failed}` }));
+    return () => {
+      live = false;
+    };
+  }, [url, field, failed]);
+  return load;
+}
+
+type ModuleProps = {
+  id: string;
+  title: string;
+  sub: string;
+  load: Load<unknown>;
+  empty: React.ReactNode;
+  /** The done part first; the ring's headline is its share, or that of `done`. */
+  parts: (Part & { open: () => void })[];
+  total: string;
+  done?: { value: number; label: string };
+  /** Takes a full row while the module panels sit two across. */
+  wide?: boolean;
+  onOpen: () => void;
+  foot: React.ReactNode;
+};
+
+/** One module: its ring, its four figures (each opens the module) and what to look at next. */
+function ModulePanel({ id, title, sub, load, empty, parts, total, done = parts[0], wide = false, onOpen, foot }: ModuleProps) {
+  const sum = parts.reduce((s, p) => s + p.value, 0);
+  return (
+    <Panel id={id} title={title} sub={sub} button="Open" onOpen={onOpen} className={wide ? "lg:max-2xl:col-span-2" : ""}>
+      {load.kind === "loading" && (
+        <div aria-busy="true" className="mt-5 grid grid-cols-[140px_minmax(0,1fr)] items-center gap-6">
+          <div className="aspect-square rounded-full border-[10px] border-paper-3" />
+          <div className="space-y-3">
+            {parts.map((p) => (
+              <div key={p.key} className="h-7 rounded-[6px] bg-paper-2" />
+            ))}
+          </div>
+        </div>
       )}
-    </Block>
+      {load.kind === "error" && (
+        <p role="alert" className="mt-5 text-sm text-error">
+          {load.message}
+        </p>
+      )}
+      {load.kind === "ready" && sum === 0 && <div className="mt-5 text-sm text-ink-2">{empty}</div>}
+      {load.kind === "ready" && sum > 0 && (
+        <div className={`flex grow flex-col ${wide ? "lg:max-2xl:grid lg:max-2xl:grid-cols-2 lg:max-2xl:gap-x-11" : ""}`}>
+          <div className="mt-5 grid grid-cols-[124px_minmax(0,1fr)] items-center gap-5 sm:grid-cols-[148px_minmax(0,1fr)] sm:gap-7">
+            <Ring parts={parts} name={title}>
+              <p className="font-display text-[1.75rem] font-semibold leading-none tabular-nums">{pct(done.value, sum)}%</p>
+              <p className="mt-1 text-xs text-muted">{done.label.toLowerCase()}</p>
+            </Ring>
+            <ul className="min-w-0 divide-y divide-rule">
+              {parts.map((p) => (
+                <li key={p.key}>
+                  <button type="button" onClick={p.open} className="row-link flex w-full items-center gap-2.5 rounded-[6px] px-1 py-2 text-left text-sm">
+                    <Swatch color={p.color} />
+                    <span className="min-w-0 flex-1 truncate text-ink-2">{p.label}</span>
+                    <span className="font-display text-lg font-semibold leading-none tabular-nums text-ink" data-kpi={p.key}>
+                      <CountUp value={p.value} />
+                    </span>
+                  </button>
+                </li>
+              ))}
+              <li className="flex justify-between px-1 py-2 text-sm text-muted">
+                <span>{total}</span>
+                <span className="tabular-nums">{n(sum)}</span>
+              </li>
+            </ul>
+          </div>
+          <div className={`mt-5 flex grow flex-col border-t border-rule pt-4 ${wide ? "lg:max-2xl:border-t-0 lg:max-2xl:pt-0" : ""}`}>{foot}</div>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+function FormsPanel({ onOpen }: { onOpen: Open }) {
+  const load = useStaffRows<SubmissionSummary>("/api/staff/forms", "students", "Form submissions could not be loaded.");
+  const rows = useMemo(() => (load.kind === "ready" ? load.rows : []), [load]);
+  const c = useMemo(() => countByOverall(rows), [rows]);
+  const courses = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const r of rows) if (r.course && r.status !== "Verified") m.set(r.course, (m.get(r.course) ?? 0) + 1);
+    return [...m].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value).slice(0, 4);
+  }, [rows]);
+  const open = () => onOpen("forms");
+  return (
+    <ModulePanel
+      id="ov-forms"
+      title="Form submissions"
+      sub="Documents uploaded through the Google Form"
+      load={load}
+      empty="No form submissions yet."
+      onOpen={open}
+      total="Students who submitted"
+      parts={[
+        { key: "forms-verified", label: "Verified", value: c.Verified, color: DONE, open },
+        { key: "forms-progress", label: "In progress", value: c["In Progress"], color: ACTIVE, open },
+        { key: "forms-pending", label: "Not checked yet", value: c.Pending, color: REST, open },
+        { key: "forms-rejected", label: "Rejected", value: c.Rejected, color: ALERT, open },
+      ]}
+      foot={
+        <>
+          <h3 className="text-sm">Most left to check, by course</h3>
+          <Bars rows={courses} color={REST} />
+        </>
+      }
+    />
+  );
+}
+
+function ComplaintsPanel({ onOpen }: { onOpen: Open }) {
+  const load = useStaffRows<RequestRow>("/api/staff/requests", "requests", "Requests could not be loaded.");
+  const s = useMemo(() => complaintStats(load.kind === "ready" ? load.rows : []), [load]);
+  const go = (st?: string) => () => onOpen("complaints", st);
+  const waiting = s.byCategory.filter((c) => c.open > 0).sort((a, b) => b.open - a.open).slice(0, 4);
+  return (
+    <ModulePanel
+      id="ov-complaints"
+      title="Complaints and requests"
+      sub="Raised by students through the QR form"
+      load={load}
+      empty={
+        <>
+          No requests yet. Put the{" "}
+          <a href="/qr" className="text-accent-deep underline">
+            QR poster
+          </a>{" "}
+          where students can scan it.
+        </>
+      }
+      onOpen={go()}
+      total={`All requests, ${s.lastWeek} in the last 7 days`}
+      done={{ value: s.byStatus.Resolved + s.byStatus.Closed, label: "Answered" }}
+      parts={[
+        { key: "Resolved", label: "Resolved", value: s.byStatus.Resolved, color: REQUEST_COLORS.Resolved, open: go("Resolved") },
+        { key: "Closed", label: "Closed", value: s.byStatus.Closed, color: REQUEST_COLORS.Closed, open: go("Closed") },
+        { key: "In progress", label: "In progress", value: s.byStatus["In progress"], color: REQUEST_COLORS["In progress"], open: go("In progress") },
+        { key: "Open", label: "Open", value: s.byStatus.Open, color: REQUEST_COLORS.Open, open: go("Open") },
+      ]}
+      foot={
+        <>
+          <h3 className="max-w-none text-sm">
+            {s.waitingOver3Days > 0
+              ? `${s.waitingOver3Days} waiting more than 3 days, the oldest for ${s.oldestOpenDays} days`
+              : waiting.length
+                ? "Nothing has waited more than 3 days"
+                : "Every request has been answered"}
+          </h3>
+          {waiting.length > 0 && <Bars rows={waiting.map((c) => ({ name: c.category, value: c.open }))} color={ALERT} />}
+        </>
+      }
+    />
+  );
+}
+
+function IdCardsPanel({ onOpen }: { onOpen: Open }) {
+  const load = useStaffRows<IdCard>("/api/staff/id-cards", "cards", "ID cards could not be loaded.");
+  const cards = useMemo(() => (load.kind === "ready" ? load.rows : []), [load]);
+  const c = useMemo(() => countCards(cards), [cards]);
+  const toPrint = useMemo(() => byProgramme(cards).filter((p) => p.notPrinted > 0).slice(0, 4), [cards]);
+  const open = () => onOpen("id-cards");
+  return (
+    <ModulePanel
+      id="ov-id-cards"
+      title="ID cards"
+      sub="Printing and delivery, from the ID card Sheet"
+      load={load}
+      empty="No ID card data yet. It arrives from the ID card Sheet within 5 minutes."
+      onOpen={open}
+      total="All ID cards"
+      wide
+      parts={[
+        { key: "delivered", label: "Delivered", value: c.delivered, color: DONE, open },
+        { key: "printed", label: "Printed, not delivered", value: c.printed, color: ACTIVE, open },
+        { key: "notPrinted", label: "Not printed", value: c.notPrinted, color: REST, open },
+      ]}
+      foot={
+        toPrint.length > 0 ? (
+          <>
+            <h3 className="text-sm">Most cards still to print, by programme</h3>
+            <Bars rows={toPrint.map((p) => ({ name: p.programme, value: p.notPrinted }))} color={REST} />
+          </>
+        ) : (
+          <h3 className="text-sm">Every card is printed</h3>
+        )
+      }
+    />
   );
 }

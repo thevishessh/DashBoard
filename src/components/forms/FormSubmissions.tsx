@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import CountUp from "@/components/ui/CountUp";
+import StatusTiles from "@/components/ui/StatusTiles";
+import { STATUS_COLORS } from "@/config/status";
 import {
   OVERALL_STATUSES,
   countByOverall,
@@ -20,6 +21,8 @@ type Load<T> = { kind: "idle" } | { kind: "loading" } | { kind: "error"; message
 
 const NAME_KEY = "registrar.staffName";
 const PAGE = 100;
+// Pending here means nobody has opened it yet, so it takes the "not checked" colour, as on the Overview.
+const FORM_COLORS = { Pending: STATUS_COLORS["Not Verified"], "In Progress": STATUS_COLORS.Pending, Verified: STATUS_COLORS.Verified, Rejected: STATUS_COLORS.Unknown };
 const fmtTime = (iso: string) =>
   iso ? new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : "";
 const fmtDate = (iso: string) => (iso ? new Date(iso).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short" }) : "");
@@ -37,8 +40,10 @@ async function getJson(url: string, init?: RequestInit) {
 // Last list seen, kept while the dashboard is open: reopening the module shows it at once and refreshes quietly.
 let lastList: SubmissionSummary[] | null = null;
 
-export default function FormSubmissions() {
-  const [staff, setStaff] = useState("");
+/** `signedInAs` is the person's own name; without personal sign-in they type it. */
+export default function FormSubmissions({ signedInAs = "" }: { signedInAs?: string }) {
+  const [typed, setTyped] = useState("");
+  const staff = signedInAs || typed;
   const [list, setList] = useState<Load<SubmissionSummary[]>>(() => (lastList ? { kind: "ready", data: lastList } : { kind: "loading" }));
   const [student, setStudent] = useState<Load<SubmissionDetail>>({ kind: "idle" });
   const [uid, setUid] = useState("");
@@ -47,22 +52,27 @@ export default function FormSubmissions() {
 
   useEffect(() => {
     try {
-      setStaff(localStorage.getItem(NAME_KEY) ?? "");
+      setTyped(localStorage.getItem(NAME_KEY) ?? "");
     } catch {}
   }, []);
   const saveStaff = (v: string) => {
-    setStaff(v);
+    setTyped(v);
     try {
       localStorage.setItem(NAME_KEY, v.trim());
     } catch {}
   };
 
-  const fetchList = useCallback(async () => {
+  const [updating, setUpdating] = useState(false);
+  const fetchList = useCallback(async (fresh = false) => {
     if (!lastList) setList({ kind: "loading" });
-    const r = await getJson("/api/staff/forms");
+    setUpdating(true);
+    const r = await getJson(`/api/staff/forms${fresh ? "?fresh=1" : ""}`);
     if (r.ok) lastList = r.body.students;
     // A failed quiet refresh keeps the list on screen.
     if (r.ok || !lastList) setList(r.ok ? { kind: "ready", data: r.body.students } : { kind: "error", message: r.message });
+    // The saved list is on screen; get the newest from Google behind it.
+    if (r.ok && r.body.stale) return fetchList(true);
+    setUpdating(false);
   }, []);
   useEffect(() => {
     fetchList();
@@ -100,8 +110,14 @@ export default function FormSubmissions() {
   };
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-end gap-4 rounded-card border border-rule bg-paper-2 p-4 md:p-5">
+    <div className="space-y-5">
+      <div className="panel flex flex-wrap items-end gap-4 p-4 md:p-5">
+        {signedInAs ? (
+          <p className="min-w-0 text-xs text-muted">
+            Saved as Verified By
+            <span className="mt-1 flex h-10 items-center text-sm font-medium text-ink">{signedInAs}</span>
+          </p>
+        ) : (
         <label className="min-w-0 text-xs text-muted">
           Your name (saved as Verified By)
           <input
@@ -113,6 +129,7 @@ export default function FormSubmissions() {
             aria-invalid={!staff.trim()}
           />
         </label>
+        )}
         <form
           role="search"
           aria-label="Open a student by UID"
@@ -142,32 +159,19 @@ export default function FormSubmissions() {
         <StudentPanel s={student.data} staff={staff.trim()} onChecked={onChecked} onClose={() => setStudent({ kind: "idle" })} />
       )}
 
-      <section aria-labelledby="sub-counts" className="border-b border-rule pb-8">
+      <section aria-labelledby="sub-counts" className="panel min-w-0 p-5 md:p-6">
         <h2 id="sub-counts" className="visually-hidden">
           Submissions by status
         </h2>
-        <ul className="flex flex-wrap gap-x-10 gap-y-4">
-          <li>
-            <button type="button" onClick={() => set("status", "")} className={`row-link -mx-2 rounded-input px-2 py-1 text-left ${!filters.status ? "bg-accent-soft" : ""}`}>
-              <span className="block text-sm text-muted">Total</span>
-              <span className="block font-display text-[2.25rem] font-semibold leading-none tracking-[-0.03em] tabular-nums"><CountUp value={rows.length} /></span>
-            </button>
-          </li>
-          {OVERALL_STATUSES.map((s) => {
-            const on = filters.status === s;
-            return (
-              <li key={s}>
-                <button type="button" aria-pressed={on} onClick={() => set("status", on ? "" : s)} className={`row-link -mx-2 rounded-input px-2 py-1 text-left ${on ? "bg-accent-soft" : ""}`}>
-                  <span className="block text-sm text-muted">{s}</span>
-                  <span className="block font-display text-[2.25rem] font-semibold leading-none tracking-[-0.03em] tabular-nums"><CountUp value={counts[s]} /></span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <StatusTiles
+          name="Submissions by status"
+          active={filters.status ?? ""}
+          onPick={(s) => set("status", s)}
+          tiles={[{ status: "", label: "Total", value: rows.length }, ...OVERALL_STATUSES.map((s) => ({ status: s, label: s, value: counts[s], color: FORM_COLORS[s] }))]}
+        />
       </section>
 
-      <form role="search" aria-label="Filter submissions" onSubmit={(e) => e.preventDefault()} className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,2fr)]">
+      <form role="search" aria-label="Filter submissions" onSubmit={(e) => e.preventDefault()} className="panel p-4 md:p-5 grid grid-cols-2 gap-3 md:grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,2fr)]">
         <label className="min-w-0 text-xs text-muted">
           Status
           <select className="control mt-1 block w-full pl-2.5 pr-7" value={filters.status ?? ""} onChange={(e) => set("status", e.target.value)}>
@@ -221,13 +225,13 @@ export default function FormSubmissions() {
       {list.kind === "error" && (
         <div role="alert" className="border-y border-rule py-10 text-center">
           <p className="text-ink">{list.message}</p>
-          <button type="button" className="btn btn--quiet mt-3" onClick={fetchList}>
+          <button type="button" className="btn btn--quiet mt-3" onClick={() => fetchList()}>
             Try again
           </button>
         </div>
       )}
       {list.kind === "ready" && (
-        <section aria-labelledby="sub-head" className="min-w-0">
+        <section aria-labelledby="sub-head" className="panel min-w-0 p-5 md:p-6">
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <h2 id="sub-head" className="text-section">
               All submissions
@@ -236,8 +240,8 @@ export default function FormSubmissions() {
               {shown.length.toLocaleString("en-IN")} of {rows.length.toLocaleString("en-IN")} shown, {SUBMISSION_SORTS[filters.sort ?? "newest"].toLowerCase()}. Latest submission per UID.
             </p>
             <div className="ml-auto flex flex-wrap gap-2">
-              <button type="button" className="btn btn--quiet" onClick={fetchList}>
-                Refresh
+              <button type="button" className="btn btn--quiet" onClick={() => fetchList(true)} disabled={updating}>
+                {updating ? "Updating" : "Refresh"}
               </button>
               {shown.length > 0 && (
                 <a href={`/api/staff/forms?${new URLSearchParams({ ...filters, format: "xlsx" })}`} className="btn btn--primary">
@@ -249,7 +253,7 @@ export default function FormSubmissions() {
           {shown.length === 0 ? (
             <p className="mt-6 border-y border-rule py-10 text-center text-ink">{rows.length ? "No submissions match these filters." : "No form submissions yet."}</p>
           ) : (
-            <div className="mt-3 overflow-x-auto">
+            <div className="mt-3 overflow-x-auto pb-1">
               <table className="w-full min-w-[760px] border-collapse text-sm">
                 <thead className="text-xs text-muted">
                   <tr className="border-b border-rule">

@@ -1,20 +1,16 @@
-// Shown while the workbook is read on first load (a few seconds); shaped like the screen that follows.
+// Shown while the data is read on first load (a few seconds); shaped like the Overview that follows.
 export default function Loading() {
   return (
-    <div className="lg:flex" aria-busy="true" aria-live="polite">
-      <div className="border-b border-rule bg-paper-2 lg:h-dvh lg:w-[248px] lg:border-b-0 lg:border-r" />
-      <main className="min-w-0 flex-1">
-        <div className="mx-auto max-w-[var(--container)] px-5 pt-6 md:px-10 md:pt-8">
-          <h1>Document verification</h1>
-          <p className="mt-1 text-sm text-muted">Reading the verification workbook.</p>
-          <div className="mt-6 h-[132px] rounded-card border border-rule bg-paper-2" />
-          <div className="mt-8 h-12 w-40 rounded-input bg-paper-3" />
-          <div className="mt-6 h-5 rounded-[3px] bg-paper-3" />
-          <div className="mt-10 space-y-3">
-            {Array.from({ length: 8 }, (_, i) => (
-              <div key={i} className="h-6 rounded-[4px] bg-paper-2" />
-            ))}
-          </div>
+    <div className="deck min-h-dvh gap-5 p-3 sm:p-4 lg:flex" aria-busy="true" aria-live="polite">
+      <div className="panel h-28 lg:h-[calc(100dvh-32px)] lg:w-[256px]" />
+      <main className="mt-5 min-w-0 flex-1 lg:mt-0">
+        <h1 className="pt-3">Registrar Office</h1>
+        <p className="mt-1 text-sm text-muted">Reading the student data.</p>
+        <div className="panel mt-6 h-[420px]" />
+        <div className="mt-5 grid gap-5 xl:grid-cols-3">
+          {Array.from({ length: 3 }, (_, i) => (
+            <div key={i} className="panel h-64" />
+          ))}
         </div>
       </main>
     </div>

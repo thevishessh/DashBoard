@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getStaff } from "@/lib/auth/staff";
 import { deskState, finishToken } from "@/lib/queue/repo";
+import { recordWork } from "@/lib/staff/repo";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,7 @@ export async function POST(req: Request) {
   try {
     if (!(await finishToken(token, outcome, staff.name)))
       return NextResponse.json({ error: `Token ${token} is no longer at the desk.` }, { status: 409 });
+    await recordWork(staff.email, { module: "queue", subject: `Token ${token}`, detail: "", outcome: outcome === "verified" ? "Verified" : "Absent" });
     return NextResponse.json({ ok: true });
   } catch (e) {
     console.error("finishToken failed", e);

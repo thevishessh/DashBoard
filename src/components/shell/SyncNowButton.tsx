@@ -12,7 +12,7 @@ export default function SyncNowButton({ lastSync, canSync = false }: { lastSync:
 
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-      <span className="text-muted">Last update from Google Drive: {when}. The figures update by themselves when the sheet changes.</span>
+      <span className="text-muted">Updated {when}, refreshes by itself when the Sheet changes</span>
       {canSync && (
       <button
         type="button"

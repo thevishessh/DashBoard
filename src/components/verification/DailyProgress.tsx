@@ -35,7 +35,7 @@ export default function DailyProgress({ rows, events }: { rows: StudentRow[]; ev
   const week7 = days.slice(-7).reduce((s, d) => ({ v: s.v + d.verified, p: s.p + d.pending, n: s.n + d.notVerified }), { v: 0, p: 0, n: 0 });
 
   return (
-    <section aria-labelledby="progress-head" className="min-w-0 space-y-8">
+    <section aria-labelledby="progress-head" className="panel min-w-0 p-5 md:p-6 space-y-8">
       <div>
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <h2 id="progress-head" className="text-section">
@@ -108,7 +108,7 @@ export default function DailyProgress({ rows, events }: { rows: StudentRow[]; ev
                 type="button"
                 aria-pressed={range === r.id}
                 onClick={() => setRange(r.id)}
-                className={`rounded-[8px] px-2.5 py-1 ${range === r.id ? "bg-paper font-medium text-ink" : "text-ink-2"}`}
+                className={`rounded-[8px] px-2.5 py-1 ${range === r.id ? "bg-key-face font-medium text-ink" : "text-ink-2"}`}
               >
                 {r.label}
               </button>

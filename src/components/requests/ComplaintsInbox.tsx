@@ -2,7 +2,8 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { REQUEST_CATEGORIES, REQUEST_STATUSES, LIMITS, type RequestStatus } from "@/config/requests";
 import type { RequestEvent, RequestRow } from "@/lib/requests/repo";
-import CountUp from "@/components/ui/CountUp";
+import StatusTiles from "@/components/ui/StatusTiles";
+import { REQUEST_COLORS } from "@/config/status";
 import { ageInDays, countByRequestStatus, filterInbox, type InboxFilters } from "@/lib/requests/inbox";
 
 type Load = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; rows: RequestRow[] };
@@ -44,35 +45,20 @@ export default function ComplaintsInbox({ initialStatus = "Open" }: { initialSta
     setLoad((l) => (l.kind === "ready" ? { kind: "ready", rows: l.rows.map((r) => (r.id === row.id ? row : r)) } : l));
 
   return (
-    <div className="space-y-8">
-      <section aria-labelledby="queue-head" className="border-b border-rule pb-8">
+    <div className="space-y-5">
+      <section aria-labelledby="queue-head" className="panel min-w-0 p-5 md:p-6">
         <h2 id="queue-head" className="visually-hidden">
           Requests by status
         </h2>
-        <ul className="flex flex-wrap gap-x-10 gap-y-4" aria-label="Filter by status">
-          {REQUEST_STATUSES.map((s) => {
-            const on = filters.status === s;
-            return (
-              <li key={s}>
-                <button
-                  type="button"
-                  aria-pressed={on}
-                  aria-label={`${s}: ${load.kind === "ready" ? counts[s] : 0} requests`}
-                  onClick={() => set("status", on ? "" : s)}
-                  className={`row-link -mx-2 rounded-input px-2 py-1 text-left ${on ? "bg-accent-soft" : ""}`}
-                >
-                  <span className="block text-sm text-muted">{s}</span>
-                  <span className="block font-display text-[2.25rem] font-semibold leading-none tracking-[-0.03em] tabular-nums" data-count={s}>
-                    <CountUp value={load.kind === "ready" ? counts[s] : 0} />
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <StatusTiles
+          name="Requests by status"
+          active={filters.status ?? ""}
+          onPick={(s) => set("status", s)}
+          tiles={REQUEST_STATUSES.map((s) => ({ status: s, label: s, value: counts[s], color: REQUEST_COLORS[s] }))}
+        />
       </section>
 
-      <form role="search" aria-label="Filter requests" onSubmit={(e) => e.preventDefault()} className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,2fr)]">
+      <form role="search" aria-label="Filter requests" onSubmit={(e) => e.preventDefault()} className="panel p-4 md:p-5 grid grid-cols-2 gap-3 md:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,2fr)]">
         <label className="min-w-0 text-xs text-muted">
           Status
           <select className="control mt-1 block w-full pl-2.5 pr-7" value={filters.status ?? ""} onChange={(e) => set("status", e.target.value)}>
@@ -134,7 +120,7 @@ export default function ComplaintsInbox({ initialStatus = "Open" }: { initialSta
       )}
 
       {load.kind === "ready" && rows.length > 0 && (
-        <section aria-labelledby="inbox-head" className="min-w-0">
+        <section aria-labelledby="inbox-head" className="panel min-w-0 p-5 md:p-6">
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <h2 id="inbox-head" className="text-section">
               Requests

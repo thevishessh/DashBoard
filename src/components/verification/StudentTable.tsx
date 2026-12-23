@@ -83,7 +83,7 @@ export default function StudentTable({
   };
 
   return (
-    <section aria-labelledby="records-head" className="min-w-0">
+    <section aria-labelledby="records-head" className="panel min-w-0 p-5 md:p-6">
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <h2 id="records-head" className="text-section">
           Student records
@@ -112,7 +112,7 @@ export default function StudentTable({
             <table className="w-full min-w-[960px] border-collapse text-sm">
               <thead className="text-xs text-muted">
                 <tr className="border-b border-rule">
-                  <Th k="uid" className="sticky left-0 bg-paper">UID</Th>
+                  <Th k="uid" className="sticky left-0 bg-key-face">UID</Th>
                   <Th k="name">Name</Th>
                   <Th k="program">Program</Th>
                   <Th k="institute">School</Th>
@@ -124,7 +124,7 @@ export default function StudentTable({
               <tbody>
                 {slice.map((r) => (
                   <tr key={r.uid} className="border-b border-rule/70">
-                    <th scope="row" className="uid sticky left-0 bg-paper py-2.5 pr-4 text-left font-normal text-ink-2">
+                    <th scope="row" className="uid sticky left-0 bg-key-face py-2.5 pr-4 text-left font-normal text-ink-2">
                       {r.uid}
                     </th>
                     <td className="py-2.5 pr-4 font-medium text-ink">{r.name}</td>

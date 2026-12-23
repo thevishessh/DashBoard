@@ -5,7 +5,6 @@ const row = (p: Partial<SubmissionSummary>): SubmissionSummary => ({
   uid: "26BCS1001",
   name: "Asha",
   course: "B.Tech",
-  category: "General",
   level: "UG",
   submittedAt: "",
   status: "Pending",
@@ -40,8 +39,8 @@ describe("form submissions list", () => {
     expect(countByOverall([])).toEqual({ Pending: 0, "In Progress": 0, Verified: 0, Rejected: 0 });
   });
 
-  it("exports one row per student with the IST date and without the category", () => {
-    const out = exportRow(row({ submittedAt: "2026-12-16T20:00:00.000Z", verified: 4, category: "SECRET" }));
+  it("exports one row per student with the IST date", () => {
+    const out = exportRow(row({ submittedAt: "2026-12-16T20:00:00.000Z", verified: 4 }));
     expect(out).toEqual(["26BCS1001", "Asha", "B.Tech", "UG", "2026-12-17", "Pending", 4, 7, 11]);
     expect(out).toHaveLength(EXPORT_HEADERS.length);
     expect(exportRow(row({}))[4]).toBe("");

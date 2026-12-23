@@ -9,7 +9,6 @@ const PAGE = 100;
 const n = (v: number) => v.toLocaleString("en-IN");
 const fmtTime = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
-// One hue, light to dark, in the order a card moves: grey (not printed yet), light cobalt (printed), cobalt (delivered).
 // Same tokens as the verification meter, so "done" reads the same everywhere. Figures sit beside every bar (contrast relief).
 export const STAGE_PARTS = [
   { key: "delivered", label: "Delivered to department", color: "var(--color-status-verified)" },
@@ -106,8 +105,8 @@ export default function IdCards() {
   ];
 
   return (
-    <div className="min-w-0 space-y-10">
-      <section aria-labelledby="cards-head">
+    <div className="min-w-0 space-y-5">
+      <section aria-labelledby="cards-head" className="panel min-w-0 p-5 md:p-6">
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <h2 id="cards-head" className="text-section">
             Printing progress
@@ -144,14 +143,14 @@ export default function IdCards() {
         </div>
       </section>
 
-      <section aria-labelledby="prog-head" className="min-w-0">
+      <section aria-labelledby="prog-head" className="panel min-w-0 p-5 md:p-6">
         <h2 id="prog-head" className="text-section">
           By programme
         </h2>
         <p className="mt-1 text-sm text-muted">Most cards still to print first. Bars are drawn to one scale, so a longer bar is a bigger programme. Choose a programme to see its students.</p>
         <div className="mt-3 max-h-[420px] overflow-auto">
           <table className="w-full min-w-[760px] border-collapse text-sm">
-            <thead className="sticky top-0 bg-paper text-xs text-muted">
+            <thead className="sticky top-0 z-10 bg-key-face text-xs text-muted">
               <tr className="border-b border-rule">
                 {["Programme", "Not printed", "Printed", "Delivered", "Total", "Cards"].map((h, i) => (
                   <th key={h} scope="col" className={`whitespace-nowrap py-2 pr-4 font-medium ${i && i < 5 ? "text-right" : "text-left"} ${i === 5 ? "w-[32%] min-w-[180px]" : ""}`}>
@@ -182,7 +181,7 @@ export default function IdCards() {
         </div>
       </section>
 
-      <section aria-labelledby="list-head" className="min-w-0 space-y-4">
+      <section aria-labelledby="list-head" className="panel min-w-0 p-5 md:p-6 space-y-4">
         <form role="search" aria-label="Filter ID cards" onSubmit={(e) => e.preventDefault()} className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(2,minmax(0,1fr))_minmax(0,2fr)]">
           <label className="min-w-0 text-xs text-muted">
             Stage

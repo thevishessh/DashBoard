@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getStaff } from "@/lib/auth/staff";
 import { getRequestEvents, updateRequest } from "@/lib/requests/repo";
+import { recordWork } from "@/lib/staff/repo";
 import { validateStaffUpdate } from "@/lib/requests/validate";
 
 export const dynamic = "force-dynamic";
@@ -42,6 +43,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
   try {
     const row = await updateRequest(id, v.value, staff.name);
     if (!row) return NextResponse.json({ error: "Unknown request." }, { status: 404 });
+    await recordWork(staff.email, { module: "complaints", subject: row.ref, detail: v.value.note ? "Note added" : "", outcome: v.value.status ?? "" });
     return NextResponse.json({ request: row });
   } catch (e) {
     console.error("updateRequest failed", e);

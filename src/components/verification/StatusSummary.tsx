@@ -15,7 +15,7 @@ export default function StatusSummary({
   onStatus: (s: StatusBucket | "") => void;
 }) {
   return (
-    <section aria-labelledby="summary-head" className="border-b border-rule pb-8">
+    <section aria-labelledby="summary-head" className="panel min-w-0 p-5 md:p-6">
       <h2 id="summary-head" className="visually-hidden">
         Verification summary
       </h2>

@@ -1,26 +1,23 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { SESSION_COOKIE, sessionSecret, verifySession } from "./session";
+import { findStaff, type Person } from "@/lib/staff/repo";
+import { googleLogin, readSession, SESSION_COOKIE, signInRequired } from "./session";
 
-export interface Staff {
-  id: string;
-  name: string;
-}
+/** Who is using the dashboard. `email` is empty without personal sign-in (own computer, or the shared password). */
+export type Staff = Pick<Person, "email" | "name" | "role">;
+
+const OFFICE: Staff = { email: "", name: "Registrar Office", role: "staff" };
 
 /** Student-form-only deployment (PUBLIC_SITE_ONLY=true): no dashboard at all. */
 export function isPublicSite(): boolean {
   return process.env.PUBLIC_SITE_ONLY === "true";
 }
 
-/** The dashboard asks for a password when DASHBOARD_PASSWORD is set (the hosted site). */
-export function passwordRequired(): boolean {
-  return Boolean(process.env.DASHBOARD_PASSWORD);
-}
-
-/** The Registrar's office: on the hosted site only with a valid password session. */
+/** The person signed in. With Google sign-in the staff list is checked on every request, so turning someone off works at once. */
 export async function getStaff(): Promise<Staff | null> {
   if (isPublicSite()) return null;
-  if (!passwordRequired()) return { id: "registrar", name: "Registrar Office" };
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  return (await verifySession(token, sessionSecret())) ? { id: "office", name: "Registrar Office" } : null;
+  if (!signInRequired()) return OFFICE;
+  const session = await readSession((await cookies()).get(SESSION_COOKIE)?.value);
+  if (!session) return null;
+  return googleLogin() ? findStaff(session.email) : OFFICE;
 }

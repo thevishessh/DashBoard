@@ -70,7 +70,7 @@ export default function VerificationRegister({
   };
 
   return (
-    <section aria-labelledby={`${id}-head`} className="min-w-0">
+    <section aria-labelledby={`${id}-head`} className="panel min-w-0 p-5 md:p-6">
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <h2 id={`${id}-head`} className={compact ? "text-title" : "text-section"}>
           {title}
@@ -85,7 +85,7 @@ export default function VerificationRegister({
           <table className="w-full min-w-[520px] border-collapse text-sm">
             <thead className="text-xs text-muted">
               <tr className="border-b border-rule">
-                <Head k="group" className="sticky left-0 bg-paper pr-4">{groupLabel}</Head>
+                <Head k="group" className="sticky left-0 bg-key-face pr-4">{groupLabel}</Head>
                 {cols.map((c) => (
                   <Head key={c.key} k={c.key} num className={`px-3 ${c.hideSm ? "max-lg:hidden" : ""}`}>
                     {c.label}

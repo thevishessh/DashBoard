@@ -25,7 +25,6 @@ export const STATUS_LABELS: Record<StatusBucket, string> = {
   Blank: "No status",
 };
 
-// One green does every signal: a lightness ramp on the accent for progress, greys for the rest.
 // Colours live in src/app/tokens.css; this maps each bucket to its token.
 export const STATUS_COLORS: Record<StatusBucket, string> = {
   Verified: "var(--color-status-verified)",
@@ -34,3 +33,11 @@ export const STATUS_COLORS: Record<StatusBucket, string> = {
   Unknown: "var(--color-status-unknown)",
   Blank: "var(--color-status-blank)",
 };
+
+/** Complaints: answered in greens, work in hand amber, not picked up yet red. */
+export const REQUEST_COLORS = {
+  Open: "var(--color-status-unknown)",
+  "In progress": "var(--color-status-pending)",
+  Resolved: "var(--color-status-verified)",
+  Closed: "var(--color-accent-2)",
+} as const;

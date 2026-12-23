@@ -21,7 +21,7 @@ export default function DataQualityNote({
     notes.push({ term: "Unrecognised values", detail: `${unknownWords.map((w) => `"${w.word}" (${w.count})`).join(", ")}. Counted separately, not as verified.` });
 
   return (
-    <section aria-labelledby="notes-head" className="border-t border-rule pt-6">
+    <section aria-labelledby="notes-head" className="panel min-w-0 p-5 md:p-6">
       <h2 id="notes-head" className="text-title">
         Data notes
       </h2>

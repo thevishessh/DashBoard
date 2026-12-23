@@ -57,7 +57,7 @@ export default function QueueDesk() {
   const c = d.current;
 
   return (
-    <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
       <section aria-labelledby="desk-head" aria-live="polite" className="min-w-0 panel p-5 md:p-6">
         <h2 id="desk-head" className="text-section">At the desk</h2>
         {error && <p role="alert" className="mt-3 rounded-input border border-error/40 bg-paper-2 px-3 py-2 text-sm text-error">{error}</p>}
@@ -104,7 +104,7 @@ export default function QueueDesk() {
         )}
       </section>
 
-      <aside className="space-y-6">
+      <aside className="space-y-5">
         <section className="panel p-5">
           <h2 className="text-section">Today</h2>
           <dl className="mt-3 grid grid-cols-3 gap-2 text-center">

@@ -153,3 +153,24 @@ CREATE TABLE IF NOT EXISTS id_cards (
   synced_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (programme, uid)
 );
+
+-- Who may sign in to the dashboard with Google. Turned off (active = false) rather than deleted, so their work keeps a name.
+CREATE TABLE IF NOT EXISTS staff (
+  email      text PRIMARY KEY,
+  name       text NOT NULL,
+  role       text NOT NULL DEFAULT 'staff' CHECK (role IN ('staff', 'admin')),
+  active     boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- What each signed-in person did here. subject is a UID, request number or token, never a student's name.
+CREATE TABLE IF NOT EXISTS staff_actions (
+  id      bigserial PRIMARY KEY,
+  email   text NOT NULL,
+  module  text NOT NULL,
+  subject text NOT NULL,
+  detail  text NOT NULL DEFAULT '',
+  outcome text NOT NULL DEFAULT '',
+  at      timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS staff_actions_email_idx ON staff_actions (email, at DESC);

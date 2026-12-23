@@ -1,6 +1,7 @@
 import Dashboard from "@/components/shell/Dashboard";
-import { notFound } from "next/navigation";
-import { getStaff, passwordRequired } from "@/lib/auth/staff";
+import { redirect } from "next/navigation";
+import { signInRequired } from "@/lib/auth/session";
+import { getStaff } from "@/lib/auth/staff";
 import { loadData } from "@/lib/data";
 import { loadRecentEvents } from "@/lib/db/events";
 import { readUrlState } from "@/lib/urlState";
@@ -25,7 +26,8 @@ export default async function Page({
 }) {
   const { view, filters, tab } = readUrlState(await searchParams);
   // Student names and UIDs are staff-only.
-  if (!(await getStaff())) notFound(); // the proxy sends password-less visitors to /login first
+  const me = await getStaff();
+  if (!me) redirect("/login?error=not-listed"); // the proxy sends signed-out visitors to /login; this one was taken off the list
   try {
     const [{ rows, audit }, events] = await Promise.all([loadData(), loadRecentEvents()]);
     // Only allow-listed StudentRow fields cross to the browser.
@@ -37,7 +39,8 @@ export default async function Page({
         initialFilters={filters}
         initialTab={tab}
         events={events}
-        canSignOut={passwordRequired()}
+        me={me.email ? me : null}
+        canSignOut={signInRequired()}
         canSync={Boolean(process.env.APPS_SCRIPT_URL)}
       />
     );

@@ -4,6 +4,7 @@ import type { ModuleId } from "@/config/modules";
 import type { RequestStatus } from "@/config/requests";
 import type { StatusBucket } from "@/config/status";
 import { withCheckDates, type StatusEvent } from "@/lib/activity";
+import type { Staff } from "@/lib/auth/staff";
 import type { LoadAudit, StudentRow } from "@/lib/data/types";
 import {
   applyFilters,
@@ -23,6 +24,7 @@ import DataQualityNote from "@/components/verification/DataQualityNote";
 import PendingDocuments from "@/components/verification/PendingDocuments";
 import QueueDesk from "@/components/queue/QueueDesk";
 import FormSubmissions from "@/components/forms/FormSubmissions";
+import MyProfile from "@/components/profile/MyProfile";
 import IdCards from "@/components/idcards/IdCards";
 import FilterBar from "@/components/verification/FilterBar";
 import OverviewHome from "@/components/overview/OverviewHome";
@@ -40,6 +42,7 @@ const TITLES: Record<ModuleId, string> = {
   queue: "Verification queue",
   complaints: "Complaints and requests",
   "id-cards": "ID cards",
+  profile: "My profile",
 };
 
 export default function Dashboard({
@@ -49,6 +52,7 @@ export default function Dashboard({
   initialFilters,
   initialTab,
   events = [],
+  me = null,
   canSignOut = false,
   canSync = false,
 }: {
@@ -58,10 +62,12 @@ export default function Dashboard({
   initialFilters: Filters;
   initialTab: VerificationTab;
   events?: StatusEvent[];
+  /** The person signed in; null with the shared password or on the Registrar's own computer. */
+  me?: Staff | null;
   canSignOut?: boolean;
   canSync?: boolean;
 }) {
-  const [view, setView] = useState<ModuleId>(initialView);
+  const [view, setView] = useState<ModuleId>(initialView === "profile" && !me ? "overview" : initialView);
   const [tab, setTab] = useState<VerificationTab>(initialTab);
   const [pendingOnly, setPendingOnly] = useState(false);
   const [inboxStatus, setInboxStatus] = useState<RequestStatus | "">("Open");
@@ -97,29 +103,28 @@ export default function Dashboard({
     [filtered, drill],
   );
 
-  const open = (v: "verification" | "complaints" | "id-cards", status?: string) => {
-    if (v === "complaints") setInboxStatus((status as RequestStatus) ?? "Open");
+  // `pick` is a complaint status, or a filter for the verification screen.
+  const open = (v: "verification" | "complaints" | "id-cards" | "forms", pick?: string | Filters) => {
+    if (v === "complaints") setInboxStatus((pick as RequestStatus) ?? "Open");
+    if (v === "verification") setFilters(typeof pick === "object" ? pick : {});
     setView(v);
     window.scrollTo({ top: 0 });
   };
 
   return (
-    <div className="min-h-dvh gap-[14px] p-2.5 sm:p-[14px] lg:flex">
+    <div className="deck min-h-dvh gap-5 p-3 sm:p-4 lg:flex">
       <LiveUpdates since={audit.loadedAt} />
-      <Sidebar active={view} onSelect={setView} canSignOut={canSignOut} />
+      <Sidebar active={view} onSelect={setView} person={me?.name} canSignOut={canSignOut} />
 
-      <main className="mt-2.5 min-w-0 flex-1 rounded-[22px] bg-paper sm:mt-[14px] lg:mt-0 lg:rounded-[26px]">
-        <div className="mx-auto max-w-[var(--container)] px-4 pt-6 pb-16 md:px-[22px] md:pt-7">
+      <main className="mt-5 min-w-0 flex-1 lg:mt-0">
+        <div className="mx-auto max-w-[var(--container)] px-1 pt-3 pb-16">
           {view === "overview" && (
             <>
-              <header>
+              <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
                 <h1>Overview</h1>
-                <p className="mt-1 text-sm text-muted">Every module at a glance. Open a module for the details.</p>
-                <div className="mt-3">
-                  <SyncNowButton lastSync={audit.loadedAt} canSync={canSync} />
-                </div>
+                <SyncNowButton lastSync={audit.loadedAt} canSync={canSync} />
               </header>
-              <div className="mt-8">
+              <div className="mt-5">
                 <OverviewHome students={datedRows} onOpen={open} />
               </div>
             </>
@@ -137,10 +142,12 @@ export default function Dashboard({
                 </a>
               </header>
               <div className="mt-8">
-                <FormSubmissions />
+                <FormSubmissions signedInAs={me?.name} />
               </div>
             </>
           )}
+
+          {view === "profile" && me && <MyProfile me={me} />}
 
           {view === "id-cards" && (
             <>
@@ -241,17 +248,17 @@ export default function Dashboard({
                 ))}
               </div>
 
-              <div className="mt-6 rounded-card border border-rule bg-paper-2 p-4 md:p-5">
+              <div className="panel mt-6 p-4 md:p-5">
                 <FilterBar filters={filters} facets={facets} onChange={update} />
               </div>
 
-              <div className="mt-8">
+              <div className="mt-5">
                 <StatusSummary k={k} activeStatus={filters.status} onStatus={(s: StatusBucket | "") => setOne("status", s)} />
               </div>
 
               {tab === "summary" ? (
-                <div className="mt-10 space-y-12">
-                  <div className="grid grid-cols-1 gap-12 xl:grid-cols-2">
+                <div className="mt-5 space-y-5">
+                  <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
                     <DailyProgress rows={filtered} events={events} />
                     <PendingDocuments
                       rows={filtered}
@@ -286,7 +293,7 @@ export default function Dashboard({
                     )}
                   </VerificationRegister>
 
-                  <div className="grid grid-cols-1 gap-12 xl:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
                     <VerificationRegister id="fee" title="By fee status" groupLabel="Fee status" rows={fees} compact onSelect={(g) => setOne("feeStatus", g)} selected={filters.feeStatus} />
                     <VerificationRegister id="residence" title="By residence" groupLabel="Residence" rows={residence} compact onSelect={(g) => setOne("residence", g)} selected={filters.residence} />
                   </div>
@@ -294,7 +301,7 @@ export default function Dashboard({
                   <DataQualityNote audit={audit} unknownWords={unknown} />
                 </div>
               ) : (
-                <div className="mt-10">
+                <div className="mt-5">
                   <StudentTable rows={filtered} onClear={() => update({}, "search")} pendingOnly={pendingOnly} onPendingOnly={setPendingOnly} />
                 </div>
               )}

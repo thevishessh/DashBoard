@@ -9,7 +9,6 @@ export interface SubmissionSummary {
   uid: string;
   name: string;
   course: string;
-  category: string;
   level: string;
   submittedAt: string;
   status: OverallStatus;
@@ -71,7 +70,7 @@ export function filterSubmissions(rows: SubmissionSummary[], f: SubmissionFilter
 
 export const EXPORT_HEADERS = ["UID", "Name", "Course", "UG/PG", "Submitted on", "Status", "Documents verified", "Documents not verified", "Total documents"];
 
-/** One Excel row per student, in EXPORT_HEADERS order. Category is personal data and stays out of the file. */
+/** One Excel row per student, in EXPORT_HEADERS order. Category is personal data and is never sent here. */
 export const exportRow = (r: SubmissionSummary): (string | number)[] => [
   r.uid, r.name, r.course, levelOf(r.level), r.submittedAt && istToday(Date.parse(r.submittedAt)), r.status, r.verified, r.applicable - r.verified, r.applicable,
 ];

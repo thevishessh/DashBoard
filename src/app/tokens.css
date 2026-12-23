@@ -100,6 +100,56 @@
   --cut-l: 16px;
   --rule-hair: 1px;
   --display-weight: 600;
+  --control-edge: var(--color-rule);
+  --btn-edge: var(--color-accent-deep);
+  --btn-fill: linear-gradient(180deg, var(--color-accent), var(--color-accent-deep));
+  --btn-fill-hover: linear-gradient(180deg, var(--color-focus), var(--color-accent-edge));
+  --btn-fill-press: var(--color-accent-deep);
+  --panel-fill: var(--color-key-face);
 }
 @media (max-width: 60rem) { :root { --gutter: 24px; --section-gap-s: 80px; --section-gap: 96px; --section-gap-l: 120px; } }
 @media (max-width: 40rem) { :root { --gutter: 16px; --section-gap-s: 56px; --section-gap: 72px; --section-gap-l: 96px; --gap-columns: 16px; } }
+
+/* The deck: staff screens (dashboard, sign-in) on a dark ground. Student forms and printed posters keep the light tokens. */
+@media screen {
+  :root:has(.deck) {
+    color-scheme: dark;
+    --color-ground: #070c13;
+    --color-paper: #0b121b;
+    --color-paper-2: #152130;
+    --color-paper-3: #1d2b3c;
+    --color-key-face: #0f1824;
+    --color-key-face-2: #132030;
+    --color-ink: #e8f0f6;
+    --color-ink-2: #bccad6;
+    --color-muted: #8a9cae;
+    --color-rule: #1f2d3d;
+    --color-rule-2: #35485c;
+    --color-accent: #3ddc8c;
+    --color-accent-2: #1c7a4e;
+    --color-accent-deep: #8cf0bb;
+    --color-accent-edge: #2dbd75;
+    --color-accent-ink: #04200f;
+    --color-accent-wash: #bccad6;
+    --color-accent-soft: #11352a;
+    --color-focus: #8cf0bb;
+    --color-error: #ff8b9c;
+    --color-row-hover: #142030;
+    --color-status-verified: #1fa968;
+    --color-status-pending: #c98a1f;
+    --color-status-not-verified: #4c78bd;
+    --color-status-unknown: #e05a74;
+    --color-status-blank: #e05a74;
+    --font-display: var(--font-face-display), "Oxanium", var(--font-face-body), system-ui, sans-serif;
+    --tracking-display: -0.01em;
+    --radius-card: 16px;
+    --radius-input: 10px;
+    --control-edge: var(--color-rule-2);
+    --btn-edge: var(--color-rule-2);
+    --btn-fill: var(--color-accent);
+    --btn-fill-hover: var(--color-accent-deep);
+    --btn-fill-press: var(--color-accent-edge);
+    --panel-fill: linear-gradient(180deg, var(--color-key-face-2), var(--color-key-face) 140px);
+    --shadow-card: inset 0 0 0 1px var(--color-rule), inset 0 1px 0 color-mix(in srgb, var(--color-ink) 7%, transparent);
+  }
+}

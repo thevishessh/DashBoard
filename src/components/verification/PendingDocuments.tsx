@@ -15,7 +15,7 @@ export default function PendingDocuments({ rows, onShowStudents }: { rows: Stude
   const max = Math.max(1, ...docs.map((d) => d.students));
 
   return (
-    <section aria-labelledby="docs-head" className="min-w-0">
+    <section aria-labelledby="docs-head" className="panel min-w-0 p-5 md:p-6">
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <h2 id="docs-head" className="text-section">
           Pending documents
