@@ -235,9 +235,16 @@ export default function FormSubmissions() {
             <p className="text-sm text-muted">
               {shown.length.toLocaleString("en-IN")} of {rows.length.toLocaleString("en-IN")} shown, {SUBMISSION_SORTS[filters.sort ?? "newest"].toLowerCase()}. Latest submission per UID.
             </p>
-            <button type="button" className="btn btn--quiet ml-auto" onClick={fetchList}>
-              Refresh
-            </button>
+            <div className="ml-auto flex flex-wrap gap-2">
+              <button type="button" className="btn btn--quiet" onClick={fetchList}>
+                Refresh
+              </button>
+              {shown.length > 0 && (
+                <a href={`/api/staff/forms?${new URLSearchParams({ ...filters, format: "xlsx" })}`} className="btn btn--primary">
+                  Download {filters.status || "all"} (Excel)
+                </a>
+              )}
+            </div>
           </div>
           {shown.length === 0 ? (
             <p className="mt-6 border-y border-rule py-10 text-center text-ink">{rows.length ? "No submissions match these filters." : "No form submissions yet."}</p>

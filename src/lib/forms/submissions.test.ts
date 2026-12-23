@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countByOverall, filterSubmissions, levelOf, sortSubmissions, type SubmissionSummary } from "./submissions";
+import { countByOverall, EXPORT_HEADERS, exportRow, filterSubmissions, levelOf, sortSubmissions, type SubmissionSummary } from "./submissions";
 
 const row = (p: Partial<SubmissionSummary>): SubmissionSummary => ({
   uid: "26BCS1001",
@@ -39,6 +39,14 @@ describe("form submissions list", () => {
     expect(countByOverall(rows)).toEqual({ Pending: 1, "In Progress": 0, Verified: 1, Rejected: 1 });
     expect(countByOverall([])).toEqual({ Pending: 0, "In Progress": 0, Verified: 0, Rejected: 0 });
   });
+
+  it("exports one row per student with the IST date and without the category", () => {
+    const out = exportRow(row({ submittedAt: "2026-12-16T20:00:00.000Z", verified: 4, category: "SECRET" }));
+    expect(out).toEqual(["26BCS1001", "Asha", "B.Tech", "UG", "2026-12-17", "Pending", 4, 7, 11]);
+    expect(out).toHaveLength(EXPORT_HEADERS.length);
+    expect(exportRow(row({}))[4]).toBe("");
+  });
+
   it("sorts newest first by default, undated rows last", () => {
     const dated = [
       row({ uid: "A", name: "zoya", submittedAt: "2026-12-10T05:00:00.000Z" }),

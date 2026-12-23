@@ -1,6 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getStaff } from "@/lib/auth/staff";
 import { formScriptReady, getSubmission, listSubmissions, saveCheck, ScriptError } from "@/lib/forms/script";
+import { filterSubmissions, OVERALL_STATUSES, sortSubmissions, type SubmissionFilters, type SubmissionSummary } from "@/lib/forms/submissions";
+import { istToday } from "@/lib/metrics";
+import { buildSubmissionsReport, toBuffer } from "@/lib/reports/workbooks";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -34,13 +37,25 @@ async function guard() {
   return null;
 }
 
-// Staff only. ?uid=X returns one student with documents; otherwise the list of all submissions.
+// Staff only. ?uid=X returns one student with documents, ?format=xlsx the filtered list as Excel; otherwise the list of all submissions.
 export async function GET(req: NextRequest) {
   const blocked = await guard();
   if (blocked) return blocked;
   const uid = req.nextUrl.searchParams.get("uid")?.trim();
   try {
     if (uid) return NextResponse.json({ student: await getSubmission(uid) }, { headers: NO_STORE });
+    if (req.nextUrl.searchParams.get("format") === "xlsx") {
+      const f = Object.fromEntries(req.nextUrl.searchParams) as SubmissionFilters;
+      const rows = sortSubmissions(filterSubmissions((await cachedList()) as SubmissionSummary[], f), f.sort);
+      const status = OVERALL_STATUSES.find((s) => s === f.status) ?? "All";
+      return new NextResponse(new Uint8Array(await toBuffer(buildSubmissionsReport(rows))), {
+        headers: {
+          "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "Content-Disposition": `attachment; filename="Form submissions - ${status} - ${istToday()}.xlsx"`,
+          ...NO_STORE,
+        },
+      });
+    }
     return NextResponse.json({ students: await cachedList() }, { headers: NO_STORE });
   } catch (e) {
     return fail(e);

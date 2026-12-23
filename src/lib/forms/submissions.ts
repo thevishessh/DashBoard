@@ -1,4 +1,5 @@
 // Shapes returned by the Apps Script Web App, and the list filters. Safe for the browser.
+import { istToday } from "@/lib/metrics";
 
 export const OVERALL_STATUSES = ["Pending", "In Progress", "Verified", "Rejected"] as const;
 export type OverallStatus = (typeof OVERALL_STATUSES)[number];
@@ -67,6 +68,13 @@ export function filterSubmissions(rows: SubmissionSummary[], f: SubmissionFilter
       (!q || r.uid.toLowerCase().includes(q) || r.name.toLowerCase().includes(q)),
   );
 }
+
+export const EXPORT_HEADERS = ["UID", "Name", "Course", "UG/PG", "Submitted on", "Status", "Documents verified", "Documents not verified", "Total documents"];
+
+/** One Excel row per student, in EXPORT_HEADERS order. Category is personal data and stays out of the file. */
+export const exportRow = (r: SubmissionSummary): (string | number)[] => [
+  r.uid, r.name, r.course, levelOf(r.level), r.submittedAt && istToday(Date.parse(r.submittedAt)), r.status, r.verified, r.applicable - r.verified, r.applicable,
+];
 
 export function countByOverall(rows: SubmissionSummary[]): Record<OverallStatus, number> {
   const out = { Pending: 0, "In Progress": 0, Verified: 0, Rejected: 0 };
