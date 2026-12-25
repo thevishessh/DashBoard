@@ -14,7 +14,7 @@ export type Profile = { person: Person; tally: Record<Period, Tally>; recent: Wo
 export type PersonRow = Person & { month: number };
 
 /** The admin's view of everyone. `email` is empty when nobody could be named. */
-export type ActivityPerson = { email: string; name: string; forms: number; verification: number; complaints: number; other: number; last: string };
+export type ActivityPerson = { email: string; name: string; forms: number; formStudents: number; verification: number; complaints: number; other: number; last: string };
 export type Activity = { people: ActivityPerson[]; work: (Work & { email: string; name: string })[]; more: boolean };
 
 export function validatePerson(b: unknown): { ok: true; value: Person } | { ok: false; error: string } {

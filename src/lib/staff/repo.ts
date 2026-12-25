@@ -110,6 +110,7 @@ export async function getActivity(f: { period: Period | "all"; email: string; mo
       WITH work AS (${work()})
       SELECT COALESCE(s.email, w.email) AS email, COALESCE(s.name, w.email) AS name,
         count(*) FILTER (WHERE module = 'forms')::int AS forms,
+        count(DISTINCT subject) FILTER (WHERE module = 'forms')::int AS form_students,
         count(*) FILTER (WHERE module = 'verification')::int AS verification,
         count(*) FILTER (WHERE module = 'complaints')::int AS complaints,
         count(*) FILTER (WHERE module IN ('staff', 'downloads'))::int AS other,
@@ -127,6 +128,7 @@ export async function getActivity(f: { period: Period | "all"; email: string; mo
       email: String(r.email),
       name: String(r.name),
       forms: Number(r.forms),
+      formStudents: Number(r.form_students),
       verification: Number(r.verification),
       complaints: Number(r.complaints),
       other: Number(r.other),
