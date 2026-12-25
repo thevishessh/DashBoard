@@ -43,7 +43,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
   try {
     const row = await updateRequest(id, v.value, staff.name);
     if (!row) return NextResponse.json({ error: "Unknown request." }, { status: 404 });
-    await recordWork(staff.email, { module: "complaints", subject: row.ref, detail: v.value.note ? "Note added" : "", outcome: v.value.status ?? "" });
+    await recordWork(staff.email, { module: "complaints", subject: row.ref, detail: [v.value.status && "Status changed", v.value.note && "Note added"].filter(Boolean).join(", "), outcome: v.value.status ?? "" });
     return NextResponse.json({ request: row });
   } catch (e) {
     console.error("updateRequest failed", e);

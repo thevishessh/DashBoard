@@ -51,7 +51,7 @@ export async function POST(req: Request) {
     const uids = v.rows.map((r) => r.uid);
     // One statement: remember the old statuses, apply the edit, and log every status that really changed.
     const updated = await sql`
-      WITH before AS (SELECT uid, raw_status FROM students WHERE uid = ANY(${uids}::text[])),
+      WITH before AS (SELECT * FROM students WHERE uid = ANY(${uids}::text[])),
       upd AS (
       UPDATE students s SET
         raw_status    = COALESCE(v.raw_status, s.raw_status),
@@ -74,7 +74,7 @@ export async function POST(req: Request) {
         ${col("residence")}::text[], ${col("pendingDocs")}::text[], ${col("verifiedOn")}::text[], ${col("pendingDue")}::text[]
       ) AS v(uid, ${sql.unsafe(Object.values(COLUMN).join(", "))})
       WHERE s.uid = v.uid
-      RETURNING s.uid, s.raw_status
+      RETURNING s.*
       ),
       logged AS (
         INSERT INTO status_events (uid, from_status, to_status, actor, source)
@@ -82,6 +82,19 @@ export async function POST(req: Request) {
         FROM upd JOIN before USING (uid)
         WHERE before.raw_status IS DISTINCT FROM upd.raw_status
         RETURNING 1
+      ),
+      -- Other edits by a known person, for the staff activity list.
+      noted AS (
+        INSERT INTO staff_actions (email, module, subject, detail, outcome)
+        SELECT ${v.by}, 'verification', uid, detail, 'Changed' FROM (
+          SELECT upd.uid, concat_ws('; ',
+            CASE WHEN before.pending_docs <> upd.pending_docs THEN 'Pending documents: ' || COALESCE(NULLIF(upd.pending_docs, ''), 'none') END,
+            CASE WHEN before.verified_on <> upd.verified_on THEN 'Verification date: ' || COALESCE(NULLIF(upd.verified_on, ''), 'removed') END,
+            CASE WHEN before.pending_due <> upd.pending_due THEN 'Due date: ' || COALESCE(NULLIF(upd.pending_due, ''), 'removed') END,
+            CASE WHEN (before.name, before.program, before.short_program, before.institute, before.cluster, before.semester, before.fee_status, before.residence)
+              IS DISTINCT FROM (upd.name, upd.program, upd.short_program, upd.institute, upd.cluster, upd.semester, upd.fee_status, upd.residence) THEN 'Student details in the Sheet' END
+          ) AS detail FROM upd JOIN before USING (uid)
+        ) d WHERE detail <> '' AND ${v.by}::text <> ''
       )
       SELECT upd.uid, (SELECT count(*)::int FROM logged) AS changed FROM upd`;
     const label = `Google Sheet, live edit ${new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}`;

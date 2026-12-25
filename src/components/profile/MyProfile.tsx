@@ -5,9 +5,9 @@ import { MODULES } from "@/config/modules";
 import type { Staff } from "@/lib/auth/staff";
 import { PERIODS, type Period, type Person, type PersonRow, type Profile } from "@/lib/staff/person";
 
-type Load<T> = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; data: T };
+export type Load<T> = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; data: T };
 
-const PERIOD_LABEL: Record<Period, string> = { today: "Today", week: "This week", month: "This month" };
+export const PERIOD_LABEL: Record<Period, string> = { today: "Today", week: "This week", month: "This month" };
 const TOTALS = [
   { key: "verified", label: "Verified" },
   { key: "rejected", label: "Rejected" },
@@ -15,10 +15,10 @@ const TOTALS = [
 ] as const;
 const NEW_PERSON: Person = { email: "", name: "", role: "staff", active: true };
 
-const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
-const moduleName = (id: string) => MODULES.find((m) => m.id === id)?.label ?? id;
+export const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+export const moduleName = (id: string) => ({ staff: "Staff list", downloads: "Downloads" })[id] ?? MODULES.find((m) => m.id === id)?.label ?? id;
 
-async function call<T>(url: string, init?: RequestInit): Promise<{ ok: true; body: T } | { ok: false; message: string }> {
+export async function call<T>(url: string, init?: RequestInit): Promise<{ ok: true; body: T } | { ok: false; message: string }> {
   try {
     const res = await fetch(url, { cache: "no-store", ...init });
     const body = await res.json().catch(() => ({}));
@@ -138,7 +138,7 @@ function Work({ profile }: { profile: Profile }) {
   );
 }
 
-function Table({ heads, label, children }: { heads: string[]; label: string; children: React.ReactNode }) {
+export function Table({ heads, label, children }: { heads: string[]; label: string; children: React.ReactNode }) {
   return (
     <div className="mt-3 max-h-[30rem] overflow-auto" tabIndex={0} role="region" aria-label={label}>
       <table className="w-full min-w-[640px] border-collapse text-left text-sm">

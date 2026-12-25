@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getStaff } from "@/lib/auth/staff";
 import { validatePerson } from "@/lib/staff/person";
-import { listPeople, savePerson } from "@/lib/staff/repo";
+import { listPeople, recordWork, savePerson } from "@/lib/staff/repo";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +31,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "You cannot remove your own admin access. Ask another admin." }, { status: 422 });
   try {
     await savePerson(v.value);
+    const p = v.value;
+    await recordWork(me.email, { module: "staff", subject: p.email, detail: `Staff list: ${p.name}, ${p.role}, sign-in ${p.active ? "allowed" : "turned off"}`, outcome: "Saved" });
     return NextResponse.json({ people: await listPeople() }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     console.error("savePerson failed", e);

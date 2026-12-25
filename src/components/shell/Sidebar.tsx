@@ -8,6 +8,7 @@ const ICONS: Record<ModuleId, string> = {
   forms: "M14 3H6v18h12V7zM14 3v4h4M12 17v-6M9.5 13.5 12 11l2.5 2.5",
   complaints: "M4 5h16v11H9l-5 4zM8 9h8M8 12h5",
   "id-cards": "M3 5h18v14H3zM8.500 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5.500 16c.3-1.500 1.400-2.200 3-2.200s2.700.7 3 2.200M14.500 9.500h4M14.500 13h4",
+  activity: "M3 12h4l3-8 4 16 3-8h4",
   profile: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c.6-3.600 3.600-5.500 7.500-5.500s6.900 1.900 7.500 5.500",
 };
 
@@ -15,12 +16,14 @@ export default function Sidebar({
   active,
   onSelect,
   person,
+  admin = false,
   canSignOut = false,
 }: {
   active: ModuleId;
   onSelect: (id: ModuleId) => void;
   /** The person signed in, when everyone has their own sign-in. */
   person?: string;
+  admin?: boolean;
   canSignOut?: boolean;
 }) {
   return (
@@ -35,7 +38,7 @@ export default function Sidebar({
         </div>
       </div>
       <nav aria-label="Modules" className="flex gap-1 overflow-x-auto px-3 [scrollbar-width:none] lg:flex-col lg:overflow-visible">
-        {MODULES.filter((m) => m.id !== "profile" || person).map((m) =>
+        {MODULES.filter((m) => (m.id !== "profile" || person) && (m.id !== "activity" || admin)).map((m) =>
           m.enabled ? (
             <button
               key={m.id}

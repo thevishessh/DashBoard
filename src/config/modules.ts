@@ -1,5 +1,5 @@
 // Sidebar modules. Add a new module here; set enabled:false to list it as "Coming soon".
-export type ModuleId = "overview" | "verification" | "forms" | "complaints" | "id-cards" | "profile";
+export type ModuleId = "overview" | "verification" | "forms" | "complaints" | "id-cards" | "activity" | "profile";
 
 export interface DashboardModule {
   id: ModuleId;
@@ -13,6 +13,7 @@ export const MODULES: DashboardModule[] = [
   { id: "forms", label: "Form submissions", enabled: true }, // Google Form uploads; staff verify each document (Apps Script Web App)
   { id: "complaints", label: "Complaints and requests", enabled: true },
   { id: "id-cards", label: "ID cards", enabled: true }, // copy of the ID card Sheet (apps-script/id-cards)
+  { id: "activity", label: "Staff activity", enabled: true }, // everyone's work, for admins only
   { id: "profile", label: "My profile", enabled: true }, // own work; admins also manage the staff list. Only with personal sign-in
 ];
 

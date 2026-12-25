@@ -54,7 +54,8 @@ function guard(staff: Staff | null) {
 
 // Staff only. ?uid=X returns one student with documents, ?format=xlsx the filtered list as Excel; otherwise the list of all submissions.
 export async function GET(req: NextRequest) {
-  const blocked = guard(await getStaff());
+  const me = await getStaff();
+  const blocked = guard(me);
   if (blocked) return blocked;
   const uid = req.nextUrl.searchParams.get("uid")?.trim();
   try {
@@ -65,6 +66,7 @@ export async function GET(req: NextRequest) {
       if (Date.now() - list.at > EXPORT_MAX_AGE_MS) list = await freshList();
       const rows = sortSubmissions(filterSubmissions(list.students, f), f.sort);
       const status = OVERALL_STATUSES.find((s) => s === f.status) ?? "All";
+      await recordWork(me?.email ?? "", { module: "downloads", subject: "", detail: `Form submissions as Excel: ${status}, ${rows.length} students`, outcome: "Downloaded" });
       return new NextResponse(new Uint8Array(await toBuffer(buildSubmissionsReport(rows))), {
         headers: {
           "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -101,7 +103,7 @@ export async function POST(req: NextRequest) {
   if (!input.staff) return NextResponse.json({ error: "Enter your name at the top first." }, { status: 400 });
   try {
     const saved = await saveCheck(input);
-    await recordWork(me?.email ?? "", { module: "forms", subject: input.uid.toUpperCase(), detail: input.document, outcome: input.status });
+    await recordWork(me?.email ?? "", { module: "forms", subject: input.uid.toUpperCase(), detail: input.document + (input.remarks && `: ${input.remarks}`), outcome: input.status });
     // The saved list is out of date now; reload it, so the next person does not wait for it.
     await getCache().delete(KEY).catch((e) => console.error("forms list not cleared", e));
     after(() => freshList().catch((e) => console.error("forms list refresh failed", e)));

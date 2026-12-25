@@ -110,7 +110,8 @@ CREATE TABLE IF NOT EXISTS staff (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
--- What each signed-in person did here. subject is a UID or request number, never a student's name.
+-- What each person did: here, or in the verification Sheet (status changes are in status_events).
+-- subject is a UID, request number or staff email, never a student's name.
 CREATE TABLE IF NOT EXISTS staff_actions (
   id      bigserial PRIMARY KEY,
   email   text NOT NULL,

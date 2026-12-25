@@ -6,10 +6,16 @@ export const PERIODS = ["today", "week", "month"] as const;
 export type Period = (typeof PERIODS)[number];
 export type Tally = { verified: number; rejected: number; all: number };
 
-/** One thing somebody did. `subject` is a UID or request number; never a student's name. */
-export type Work = { at: string; module: "verification" | "forms" | "complaints"; subject: string; detail: string; outcome: string };
+/** `staff` is a change to the staff list; `downloads` are listed but not counted as work. */
+export const WORK_MODULES = ["forms", "verification", "complaints", "staff", "downloads"] as const;
+/** One thing somebody did. `subject` is a UID, request number or staff email; never a student's name. */
+export type Work = { at: string; module: (typeof WORK_MODULES)[number]; subject: string; detail: string; outcome: string };
 export type Profile = { person: Person; tally: Record<Period, Tally>; recent: Work[] };
 export type PersonRow = Person & { month: number };
+
+/** The admin's view of everyone. `email` is empty when nobody could be named. */
+export type ActivityPerson = { email: string; name: string; forms: number; verification: number; complaints: number; other: number; last: string };
+export type Activity = { people: ActivityPerson[]; work: (Work & { email: string; name: string })[]; more: boolean };
 
 export function validatePerson(b: unknown): { ok: true; value: Person } | { ok: false; error: string } {
   const v = (b ?? {}) as Record<string, unknown>;

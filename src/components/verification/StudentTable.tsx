@@ -19,6 +19,8 @@ export function downloadCsv(rows: StudentRow[]) {
   a.download = `verification-${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   URL.revokeObjectURL(url);
+  // The file is made in the browser, so the server has to be told for the staff activity list.
+  fetch("/api/staff/activity", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rows: rows.length }), keepalive: true }).catch(() => {});
 }
 
 /** Verified is the one state that earns colour; the rest are words. */

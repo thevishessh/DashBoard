@@ -26,6 +26,7 @@ import DataQualityNote from "@/components/verification/DataQualityNote";
 import PendingDocuments from "@/components/verification/PendingDocuments";
 import FormSubmissions from "@/components/forms/FormSubmissions";
 import MyProfile from "@/components/profile/MyProfile";
+import StaffActivity from "@/components/profile/StaffActivity";
 import IdCards from "@/components/idcards/IdCards";
 import FilterBar from "@/components/verification/FilterBar";
 import Mascot from "@/components/mascot/Mascot";
@@ -44,6 +45,7 @@ const TITLES: Record<ModuleId, string> = {
   forms: "Form submissions",
   complaints: "Complaints and requests",
   "id-cards": "ID cards",
+  activity: "Staff activity",
   profile: "My profile",
 };
 
@@ -69,7 +71,7 @@ export default function Dashboard({
   canSignOut?: boolean;
   canSync?: boolean;
 }) {
-  const [view, setView] = useState<ModuleId>(initialView === "profile" && !me ? "overview" : initialView);
+  const [view, setView] = useState<ModuleId>((initialView === "profile" && !me) || (initialView === "activity" && me?.role !== "admin") ? "overview" : initialView);
   const [tab, setTab] = useState<VerificationTab>(initialTab);
   const [pendingOnly, setPendingOnly] = useState(false);
   // Objects, so picking the same status again still applies it to a list whose filter was changed since.
@@ -134,6 +136,7 @@ export default function Dashboard({
           setView(v);
         }}
         person={me?.name}
+        admin={me?.role === "admin"}
         canSignOut={canSignOut}
       />
 
@@ -173,6 +176,8 @@ export default function Dashboard({
               </div>
             </>
           )}
+
+          {view === "activity" && me?.role === "admin" && <StaffActivity />}
 
           {view === "profile" && me && <MyProfile me={me} />}
 
